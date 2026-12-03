@@ -1,0 +1,13 @@
+{
+  "name": "dev-flow",
+  "description": "Marketplace for the dev-flow plugin.",
+  "owner": { "name": "Bohdan Fedorchak" },
+  "allowCrossMarketplaceDependenciesOn": ["claude-plugins-official"],
+  "plugins": [
+    {
+      "name": "dev-flow",
+      "source": "./",
+      "description": "Development workflow: gate hook, session-start contract, dev-flow and testing skills."
+    }
+  ]
+}

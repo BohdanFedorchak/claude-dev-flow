@@ -1,0 +1,10 @@
+{
+  "session_id": "test-session",
+  "transcript_path": "/tmp/transcript.jsonl",
+  "cwd": "/tmp/project",
+  "permission_mode": "default",
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Bash",
+  "tool_input": { "command": "REPLACED_BY_TEST", "description": "test command" },
+  "tool_use_id": "toolu_test_bash"
+}

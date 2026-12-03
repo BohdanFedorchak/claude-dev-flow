@@ -1,0 +1,82 @@
+{
+  "extraKnownMarketplaces": {
+    "dev-flow": {
+      "source": {
+        "source": "github",
+        "repo": "BohdanFedorchak/claude-dev-flow"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "dev-flow@dev-flow": true
+  },
+  "permissions": {
+    "ask": [
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Bash(git merge *)",
+      "Bash(git rebase *)",
+      "Bash(git tag *)",
+      "Bash(git reset --hard *)",
+      "Bash(git * commit *)",
+      "Bash(git * commit)",
+      "Bash(git * push *)",
+      "Bash(git * push)",
+      "Bash(git * merge *)",
+      "Bash(git * merge)",
+      "Bash(git * rebase *)",
+      "Bash(git * rebase)",
+      "Bash(git * tag *)",
+      "Bash(git * tag)",
+      "Bash(git * reset --hard *)",
+      "Bash(git * reset --hard)",
+      "Bash(gh pr create *)",
+      "Bash(gh pr merge *)",
+      "Bash(gh release *)",
+      "Bash(npm publish *)",
+      "Bash(pnpm publish *)",
+      "Bash(yarn publish *)",
+      "Bash(bun publish *)",
+      "Bash(wrangler deploy *)",
+      "Bash(wrangler secret *)",
+      "Bash(vercel *)",
+      "Bash(fly deploy *)",
+      "Bash(flyctl deploy *)",
+      "Bash(docker push *)",
+      "Bash(terraform apply *)",
+      "Bash(kubectl apply *)",
+      "Bash(kubectl delete *)",
+      "Bash(drizzle-kit push *)",
+      "Bash(drizzle-kit migrate *)",
+      "Bash(ssh *)",
+      "Bash(scp *)",
+      "Bash(./scripts/deploy *)"
+    ],
+    "deny": [
+      "Bash(git add -A *)",
+      "Bash(git add --all *)",
+      "Bash(git add .)",
+      "Bash(git add . *)",
+      "Bash(git add -u *)",
+      "Bash(git add -u)",
+      "Bash(git add --update *)",
+      "Bash(git add --update)",
+      "Bash(git -C * add -A *)",
+      "Bash(git -C * add -A)",
+      "Bash(git -C * add --all *)",
+      "Bash(git -C * add --all)",
+      "Bash(git -C * add . *)",
+      "Bash(git -C * add .)",
+      "Bash(git -C * add -u *)",
+      "Bash(git -C * add -u)",
+      "Bash(git -C * add --update *)",
+      "Bash(git -C * add --update)",
+      "Read(./.env)",
+      "Read(./.env.*)"
+    ]
+  },
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  }
+}
