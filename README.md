@@ -9,11 +9,14 @@ What ships: skills `dev-flow`, `testing`, `bootstrap-project`; agent `risk-revie
 Requirements: `jq` (the hooks use it). Without `jq` the gate fails open: it prints a warning and only Claude Code's normal permission prompts apply; session-start then prints the contract only. The plugin depends on `superpowers` and `context7` from the `claude-plugins-official` marketplace. Claude Code installs the declared dependencies; if `claude-plugins-official` is not added, install reports them unmet and dev-flow does not load.
 
 ```bash
+claude plugin marketplace add anthropics/claude-plugins-official   # dependencies come from here
 claude plugin marketplace add BohdanFedorchak/claude-dev-flow
 claude plugin install dev-flow@dev-flow --scope project
 ```
 
-`--scope project` writes `enabledPlugins` to the project's `.claude/settings.json`; commit that file so teammates get the plugin. `bootstrap-project` adds the marketplace entry and the permission rules to the same file. Install alone adds no commit/push prompts.
+No GitHub SSH key? Set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` before these commands: `owner/repo` is cloned over SSH when an SSH probe succeeds, and installs from `/plugin` inside a session and plugin updates do not fall back to HTTPS.
+
+`--scope project` writes `enabledPlugins` to the project's `.claude/settings.json`; commit that file so teammates get the plugin. `bootstrap-project` adds the marketplace entry (`extraKnownMarketplaces`) and the permission rules to the same file; a teammate cloning a bootstrapped project then only needs `claude plugin install`. Install alone adds no commit/push prompts.
 
 Then, in each project, run the `bootstrap-project` skill (`/dev-flow:bootstrap-project`). It analyses the project first, then writes the project `CLAUDE.md` (with a Testing section), `docs/STATUS.md`, and `.claude/settings.json` from `skills/bootstrap-project/templates/settings.json`. **That settings file is what gives you commit/push prompts** (see below).
 
