@@ -6,8 +6,7 @@
   "plugins": [
     {
       "name": "dev-flow",
-      "source": "./",
-      "description": "Development workflow: gate hook, session-start contract, dev-flow and testing skills."
+      "source": "./"
     }
   ]
 }

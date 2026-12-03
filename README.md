@@ -9,11 +9,14 @@ What ships: skills `dev-flow`, `testing`, `bootstrap-project`; agent `risk-revie
 Requirements: `jq` (the hooks use it). Without `jq` the gate fails open: it prints a warning and only Claude Code's normal permission prompts apply; session-start then prints the contract only. The plugin depends on `superpowers` and `context7` from the `claude-plugins-official` marketplace. Claude Code installs the declared dependencies; if `claude-plugins-official` is not added, install reports them unmet and dev-flow does not load.
 
 ```bash
+claude plugin marketplace add anthropics/claude-plugins-official   # dependencies come from here
 claude plugin marketplace add BohdanFedorchak/claude-dev-flow
 claude plugin install dev-flow@dev-flow --scope project
 ```
 
-`--scope project` writes `enabledPlugins` to the project's `.claude/settings.json`; commit that file so teammates get the plugin. `bootstrap-project` adds the marketplace entry and the permission rules to the same file. Install alone adds no commit/push prompts.
+No GitHub SSH key? Set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` before these commands: `owner/repo` is cloned over SSH when an SSH probe succeeds, and installs from `/plugin` inside a session and plugin updates do not fall back to HTTPS.
+
+`--scope project` writes `enabledPlugins` to the project's `.claude/settings.json`; commit that file so teammates get the plugin. `bootstrap-project` adds the marketplace entry (`extraKnownMarketplaces`) and the permission rules to the same file; a teammate cloning a bootstrapped project then only needs `claude plugin install`. Install alone adds no commit/push prompts.
 
 Then, in each project, run the `bootstrap-project` skill (`/dev-flow:bootstrap-project`). It analyses the project first, then writes the project `CLAUDE.md` (with a Testing section), `docs/STATUS.md`, and `.claude/settings.json` from `skills/bootstrap-project/templates/settings.json`. **That settings file is what gives you commit/push prompts** (see below).
 
@@ -23,7 +26,7 @@ Then, in each project, run the `bootstrap-project` skill (`/dev-flow:bootstrap-p
 |---|---|---|
 | Plugin hook (`scripts/gate.sh`) | Agent call must start with `Risk: small\|ordinary\|risky\|none`; the model must match (`ordinary` = sonnet, `risky` = opus, `none` = set explicitly); `small` is refused for subagents | enforced (deny) |
 | Plugin hook | Subagent Bash is git read-only: allow-list of read subcommands, fail-closed scan of the whole command text (any word `git` followed by a non-read subcommand is denied) | enforced (deny) |
-| Plugin hook | MCP tools: allow-list of read verbs (the tool name's first word is get, list, read, search, find, fetch, describe, query or whoami; plus context7's `resolve-library-id` / `resolve_library_id` by exact name) gets no decision; every other MCP tool asks. A server name with `__` (e.g. `reports__v2`) makes the tool part ambiguous: both readings must be read tools | enforced (ask) |
+| Plugin hook | MCP tools: allow-list of read verbs (the tool name's first word is get, list, read, search, find, fetch, describe, query or whoami; plus context7's `resolve-library-id` / `resolve_library_id` by exact name) gets no decision; every other MCP tool asks. A server name with `__` (e.g. `reports__v2`) makes the tool part ambiguous: every `__` segment of the tool part must be a read tool | enforced (ask) |
 | Project settings from bootstrap (native `permissions`) | `git commit/push/merge/rebase/tag/reset --hard` (also with global options before the subcommand, e.g. `git -C dir push`), `gh pr create/merge`, `gh release`, package publish, `wrangler deploy/secret`, `docker push`, `terraform apply`, `kubectl apply/delete`, `drizzle-kit push/migrate`, `ssh`, `scp`, and more (full list in the template) | enforced (ask) |
 | Project settings | `git add -A`, `git add --all`, `git add .`, `git add -u`, `git add --update`, also as `git -C <dir> add ...` | enforced (deny) |
 | Project settings | Read of `.env` and `.env.*` | enforced (deny) |

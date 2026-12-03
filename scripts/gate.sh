@@ -117,13 +117,16 @@ case $TOOL in
     # `resolve` is not a read verb (resolve_comment writes); only context7's
     # `resolve-library-id` is allowed, by name.
     # A server name may contain `__` (permissions docs: `reports__v2`), so the
-    # tool part is ambiguous: check both the part after the first `mcp__<x>__`
-    # and the part after the LAST `__`; silent only if both are read tools
-    # (mcp__db__get__delete_rows asks; mcp__reports__v2__list_items asks too).
+    # tool part is ambiguous: every `__` segment of the part after the first
+    # `mcp__<x>__` must be a read tool (R35). mcp__db__get__delete_rows asks,
+    # mcp__a__get__delete__list_x asks, mcp__reports__v2__list_items asks too.
     rest=${TOOL#mcp__}
-    first=$rest last=$rest
-    case $rest in *__*) first=${rest#*__}; last=${rest##*__} ;; esac
-    for part in "$first" "$last"; do
+    p=$rest
+    case $rest in *__*) p=${rest#*__} ;; esac
+    parts=()
+    while [[ $p == *__* ]]; do parts[${#parts[@]}]=${p%%__*}; p=${p#*__}; done
+    parts[${#parts[@]}]=$p
+    for part in "${parts[@]}"; do
       case $part in resolve-library-id|resolve_library_id) continue ;; esac
       verb=""
       [[ $part =~ ^[[:alpha:]][[:lower:]]* ]] && verb=$(printf '%s' "${BASH_REMATCH[0]}" | tr '[:upper:]' '[:lower:]')
