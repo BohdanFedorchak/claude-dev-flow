@@ -14,8 +14,6 @@ Plan v1 is released: `main` at c09eccc on github.com/BohdanFedorchak/claude-dev-
 Step 4: pilot on job-radar-api in a worktree (branch `chore/dev-flow-pilot`) via `bootstrap-project`, live hook checks there, then trim process sections from the job-radar CLAUDE.md files.
 
 ## Deferred (v1.1)
-- gate.sh: MCP names with 2+ `__` and a write verb in a middle segment pass silently (R35).
-- session-start.sh: reads stdin with jq without a TTY guard (manual run waits; the harness never blocks) (R35).
 - Live-session checks not yet done: `git -C dir push` prompt, deny rules, worktree `cwd`.
 
 ## Blockers

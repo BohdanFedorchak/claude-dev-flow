@@ -11,9 +11,10 @@ MAX=3000
 # (into a worktree, after `cd`), while CLAUDE_PROJECT_DIR stays at the checkout
 # where the session started (hooks docs). So: input cwd -> its git toplevel (or
 # the dir itself outside git); CLAUDE_PROJECT_DIR only when the input has no cwd.
-# The input is read only with jq present; without jq it stays unread.
+# The input is read only with jq present; without jq it stays unread. A terminal
+# on stdin (manual run) is never read, so the script does not wait (R35).
 dir=""
-if command -v jq >/dev/null 2>&1; then
+if [ ! -t 0 ] && command -v jq >/dev/null 2>&1; then
   dir=$(jq -r '.cwd // empty' 2>/dev/null)
 fi
 if [ -n "$dir" ] && [ -d "$dir" ]; then

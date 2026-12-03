@@ -293,6 +293,9 @@ mcp_case mcp__reports__v2__list_items ask "$ASK"     # tool part could be `v2__l
 mcp_case mcp__reports__get__list_items none
 mcp_case mcp__ctx__resolve__resolve-library-id ask "$ASK"
 mcp_case mcp__ctx__x__resolve-library-id ask "$ASK"
+# R35: with 2+ `__` in the tool part, EVERY `__` segment must be a read tool (a middle write verb asks).
+mcp_case mcp__a__get__delete__list_x ask "$ASK"
+mcp_case mcp__a__get__list__find_x none
 
 # ---------- Other tools ----------
 run_case 'Read tool' "$(cat "$FIX/read.json")" none
@@ -538,6 +541,26 @@ if [ "$code" -eq 0 ] && printf '%s' "$out" | jq -e '.hookSpecificOutput.addition
 # jq missing: exit 0 and plain-text contract on stdout (SessionStart stdout is context)
 out=$(cd "$SSTMP/full" && PATH=/nonexistent /bin/bash "$SS" </dev/null 2>/dev/null); code=$?
 if [ "$code" -eq 0 ] && case "$out" in *"Strict TDD"*) true ;; *) false ;; esac; then pass 'ss jq missing'; else fail 'ss jq missing' "exit $code, out: $(printf '%s' "$out" | head -c 200)"; fi
+
+# R35: stdin at EOF (</dev/null) with jq present: valid JSON with the contract, exit 0
+out=$(cd "$SSTMP/full" && env -u CLAUDE_PROJECT_DIR perl -e 'alarm 10; exec @ARGV' "$SS" </dev/null 2>/dev/null); code=$?
+if [ "$code" -eq 0 ] && printf '%s' "$out" | jq -e '.hookSpecificOutput.additionalContext | contains("Strict TDD") and contains("git branch: main")' >/dev/null 2>&1; then
+  pass 'ss stdin </dev/null'
+else
+  fail 'ss stdin </dev/null' "exit $code, out: $(printf '%s' "$out" | head -c 200)"
+fi
+
+# R35: stdin is a terminal (manual run) -> stdin is not read, no wait. `script` gives the script a pty;
+# script's own stdin stays open (sleep), so a read of the pty would block until the alarm (exit 142).
+# BSD/macOS `script` form only; GNU script (Linux) takes -c, so the probe fails there and the case is skipped.
+if command -v script >/dev/null 2>&1 && script -q /dev/null true >/dev/null 2>&1 </dev/null; then
+  out=$(cd "$SSTMP/full" && env -u CLAUDE_PROJECT_DIR perl -e 'alarm 4; exec @ARGV' script -q /dev/null /bin/bash "$SS" < <(sleep 8) 2>/dev/null); code=$?
+  if [ "$code" -eq 0 ] && case "$out" in *"Strict TDD"*) true ;; *) false ;; esac; then
+    pass 'ss stdin is a TTY: no wait'
+  else
+    fail 'ss stdin is a TTY: no wait' "exit $code (142 = timed out waiting on the tty), out: $(printf '%s' "$out" | head -c 200)"
+  fi
+fi
 
 if grep -v '^[[:space:]]*#' "$SS" | grep -Eq "<<-?[[:space:]]*['\"\\\\]?[A-Za-z_]|<<<"; then
   fail 'session-start.sh has no here-doc' "found a here-doc or here-string"
