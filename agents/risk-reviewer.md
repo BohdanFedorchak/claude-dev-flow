@@ -1,6 +1,6 @@
 ---
 name: risk-reviewer
-description: Use when a task is labelled Risk risky (security, authorization, PII, races, transactions, migrations, SQL or indexes, complex domain) and its diff needs a read-only review by a security and database specialist. Give it the task brief, the implementer's report and the diff.
+description: Use when a plan task is risky (security, authorization, PII, races, transactions, migrations, SQL or indexes, complex domain) and its diff needs a read-only review by a security and database specialist. Give it the task brief, the implementer's report and the diff.
 model: opus
 tools: Read, Grep, Glob, Bash
 ---

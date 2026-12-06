@@ -1,4 +1,5 @@
 # Design C (lens: QUALITY) — `keel`, condensed faithfully
+> Historical — current behaviour: README + docs/decisions.md
 
 Checked superpowers 7.0.2 and plugin docs: `dependencies` with semver, `userConfig`, hooks/hooks.json; plugin agents accept model, effort, tools, disallowedTools, skills, isolation: worktree; ignore permissionMode and hooks. Adds on top of superpowers: risk tiers, human gates, non-anchoring review, check that tests can fail, hook-recorded evidence, project profile, handoff. Conflict: superpowers SDD runs without pausing and implementer commits per task → keel keeps no-pausing only inside a human-approved plan; gated actions still stop.
 

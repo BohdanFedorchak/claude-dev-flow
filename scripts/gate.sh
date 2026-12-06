@@ -1,10 +1,10 @@
 #!/bin/bash
-# dev-flow PreToolUse gate (Bash, Agent, mcp__*). bash 3.2 compatible, needs jq.
+# dev-flow PreToolUse gate (Bash, Agent, Skill, Write, Edit, mcp__*). bash 3.2, needs jq.
 # Reads the hook input JSON on stdin. Prints a hookSpecificOutput decision
-# (ask | deny) or nothing (normal permission flow). Always exits 0.
+# (allow | ask | deny) or nothing (normal permission flow). Always exits 0.
 # Main-session Bash gets no decision: outward actions are native `permissions`
 # rules in the project settings (Ruling R13). The hook keeps what they cannot do:
-# subagent git read-only, Agent Risk label -> model, MCP non-read tool -> ask.
+# subagent git read-only, dev-flow agent role -> model, MCP non-read tool -> ask.
 # No here-docs or temp files: bash 3.2 writes here-docs to a temp file, and in a
 # sandbox that fails silently (the gate would see no command and fail open).
 
@@ -13,17 +13,42 @@ if ! command -v jq >/dev/null 2>&1; then
   exit 0
 fi
 
-INPUT=$(cat)
-field() { printf '%s' "$INPUT" | jq -r "$1 // \"\"" 2>/dev/null; }
+# F14: ONE jq call parses every input field the gate uses; @sh quotes each value
+# for eval. Bad JSON -> jq prints nothing -> all fields empty (reset first, so
+# nothing comes from the environment) -> no decision.
+# A non-string value is kept as its JSON text (never silently empty). A top level
+# or tool_input that is not an object counts as {} (one bad field never kills
+# the parse: tool_name still decides).
+TOOL='' AGENT_ID='' CWD='' CMD='' MODEL='' STYPE='' TOOL_INPUT='{}'
+SKILL='' FPATH='' CONTENT='' NEW_STRING=''
+eval "$(jq -r 'def s: if . == null then "" elif type == "string" then . else tojson end;
+  def o: if type == "object" then . else {} end;
+  o as $in | ($in.tool_input | o) as $ti
+  | @sh "TOOL=\($in.tool_name | s) AGENT_ID=\($in.agent_id | s) CWD=\($in.cwd | s)
+  CMD=\($ti.command | s) MODEL=\($ti.model | s)
+  STYPE=\($ti.subagent_type | s) TOOL_INPUT=\($ti | tojson)
+  SKILL=\($ti.skill | s) FPATH=\($ti.file_path | s)
+  CONTENT=\($ti.content | s) NEW_STRING=\($ti.new_string | s)"' 2>/dev/null)"
 
-TOOL=$(field '.tool_name')
-AGENT_ID=$(field '.agent_id')
 nl=$'\n'
 
 decide() {
   jq -n --arg d "$1" --arg r "$2" '{hookSpecificOutput: {
     hookEventName: "PreToolUse", permissionDecision: $d, permissionDecisionReason: $r}}'
   exit 0
+}
+
+# project_root: sets PROOT like session-start does: input cwd -> its git
+# toplevel, else cwd; no usable cwd -> CLAUDE_PROJECT_DIR; neither -> empty.
+project_root() {
+  PROOT=$CWD
+  local top=""
+  if [ -n "$PROOT" ] && [ -d "$PROOT" ]; then
+    command -v git >/dev/null 2>&1 && top=$(git -C "$PROOT" rev-parse --show-toplevel 2>/dev/null)
+    [ -n "$top" ] && PROOT=$top
+  else
+    PROOT=${CLAUDE_PROJECT_DIR:-}
+  fi
 }
 
 SUB_DENY="subagents are git read-only — leave changes in the working tree; the main session checkpoints them"
@@ -85,29 +110,131 @@ check_sub_bash() {
   set +f
 }
 
+# Agent: model by dev-flow role (spec §5.2). Only `dev-flow:<role>` is a role
+# (Ruling R4: a bare `implementer` is a different, project agent). Every other
+# subagent_type (general-purpose, Explore, fork, other plugins, none) -> no decision.
+# Model absent -> allow + updatedInput = the whole tool_input with the role
+# default (Ruling R1: updatedInput replaces the input object). Model not in the
+# allowed list -> deny. Values are compared exactly as given.
 check_agent() {
-  prompt=$(field '.tool_input.prompt')
-  model=$(field '.tool_input.model')
-  stype=$(field '.tool_input.subagent_type')
-  # Ruling R7: the label is the first non-empty line: `Risk: <level>` [ — reason]
-  first=$(printf '%s\n' "$prompt" | grep -m 1 -v '^[[:space:]]*$')
-  label=$(printf '%s\n' "$first" | sed -n 's/^[[:space:]]*Risk:[[:space:]]*\([a-z]*\)\([[:space:]].*\)\{0,1\}$/\1/p')
-  case $label in
-    small|ordinary|risky|none) ;;
-    *) decide deny 'brief must start with a `Risk:` line; add `Risk: small|ordinary|risky|none` as the first line and set the model accordingly' ;;
+  case $STYPE in
+    dev-flow:implementer|dev-flow:task-reviewer) role=${STYPE#dev-flow:}; def=sonnet; allowed="sonnet${nl}opus" ;;
+    dev-flow:risk-reviewer) role=risk-reviewer; def=opus; allowed=opus ;;
+    *) return 0 ;;
   esac
-  [ "$label" = small ] && decide deny 'small tasks are done by the main session (dev-flow: small-task threshold); use `Risk: none` for service calls'
-  [ "$stype" = fork ] && exit 0                # fork ignores model
-  case $label in
-    ordinary) [ "$model" = sonnet ] || decide deny "Risk: ordinary requires model: sonnet (got ${model:-none}). Raising needs \`Risk: risky\` + a Ruling in the journal" ;;
-    risky) [ "$model" = opus ] || decide deny "Risk: risky requires model: opus (got ${model:-none})" ;;
-    none) [ -n "$model" ] || decide deny "set the model explicitly" ;;
+  # no project root -> built-in values only.
+  project_root; dir=$PROOT
+  conf=$dir/.claude/dev-flow.json
+  # A role's config is used only when valid AS A WHOLE: `allowed` an array of
+  # non-empty one-line strings that holds `default` (so neither can be empty). Anything else (no file, bad JSON, role missing, `allowed: []`,
+  # default outside allowed) -> that role's built-in values: a broken config
+  # never blocks every dispatch and never auto-sets a model it does not allow.
+  if [ -n "$dir" ] && [ -f "$conf" ]; then
+    eval "$(jq -r --arg r "$role" '.models[$r] as $c
+      | select(($c | type) == "object" and ($c.allowed | type) == "array"
+        and all($c.allowed[]; type == "string" and . != "" and (test("\n") | not))
+        and any($c.allowed[]; . == $c.default))
+      | @sh "def=\($c.default) allowed=\($c.allowed | join("\n"))"' "$conf" 2>/dev/null)"
+  fi
+  if [ -z "$MODEL" ]; then
+    # tool_input goes in on stdin (printf is a builtin): a big prompt as an
+    # argument would hit ARG_MAX and print nothing.
+    printf '%s' "$TOOL_INPUT" | jq --arg m "$def" --arg r "$role" '{hookSpecificOutput: {
+      hookEventName: "PreToolUse", permissionDecision: "allow",
+      permissionDecisionReason: ("dev-flow: \($r) called without a model; set to its default \($m)"),
+      updatedInput: (. + {model: $m})}}' 2>/dev/null
+    exit 0
+  fi
+  # A model with a newline would match across two list entries -> never allowed.
+  case "$MODEL" in *"$nl"*) ok="" ;; *) ok=1 ;; esac
+  case "$nl$allowed$nl" in
+    *"$nl$MODEL$nl"*) [ -n "$ok" ] && return 0 ;;
   esac
+  decide deny "dev-flow: $role allows model ${allowed//$nl/, } (got $MODEL); set it in .claude/dev-flow.json"
+}
+
+# phys <path>: the path with its directory resolved by `pwd -P` (symlinks such as
+# /var -> /private/var, so a git toplevel and a cwd-based path compare equal).
+# Directory missing -> the path unchanged.
+phys() {
+  local d b r
+  d=${1%/*} b=${1##*/}
+  [ -n "$d" ] || d=/
+  r=$(cd "$d" 2>/dev/null && pwd -P) || { printf '%s' "$1"; return; }
+  printf '%s/%s' "${r%/}" "$b"
+}
+
+# check_file: Write/Edit (spec §5.3). Order: memory deny, journal deny, plan ask;
+# first decision wins. Any missing field or unreadable file -> no decision.
+check_file() {
+  [ -n "$FPATH" ] || return 0
+  # Memory (Ruling R3): a project fact written to auto-memory. Text = Write content
+  # or Edit new_string; denies only on a whole line `type: project` (optional
+  # blanks around, trailing CR tolerated), never on prose that mentions it.
+  if [ -n "${HOME:-}" ]; then
+    case $FPATH in
+      "${HOME%/}"/.claude/projects/*/memory/*)
+        text=$CONTENT
+        [ "$TOOL" = Edit ] && text=$NEW_STRING
+        sp="[ "$'\t\r\v\f'"]"
+        re="$nl$sp*type:$sp*project$sp*$nl"
+        [[ "$nl$text$nl" =~ $re ]] && decide deny "dev-flow: project facts go to the repo — state → docs/STATUS.md or the journal, decisions → docs/decisions.md, team rules → CLAUDE.md. Test: would a second developer need it?"
+        ;;
+    esac
+  fi
+  # Absolute path: a relative file_path joins the input cwd (else the project root).
+  f=$FPATH
+  case $f in
+    /*) ;;
+    *) base=$CWD; [ -n "$base" ] || { project_root; base=$PROOT; }
+       [ -n "$base" ] || return 0
+       f=${base%/}/$f ;;
+  esac
+  # Journal: overwriting an existing progress.md of an active journal (Write only).
+  if [ "$TOOL" = Write ]; then
+    case $f in
+      */.superpowers/sdd/*/progress.md)
+        j=${f%/progress.md}; j=${j##*/.superpowers/sdd/}
+        case $j in */*) ;; *) [ -f "$f" ] && decide deny "dev-flow: the journal is append-only — append with Edit or >>" ;; esac ;;
+    esac
+  fi
+  # Plan: file_path is the plan of an active journal (<root>/.superpowers/sdd/*/plan-path).
+  # Cheap pre-check, no git: some ancestor of cwd (or CLAUDE_PROJECT_DIR) has .superpowers/sdd.
+  d=${CWD:-${CLAUDE_PROJECT_DIR:-}} found=""
+  while [ -n "$d" ]; do
+    [ -d "$d/.superpowers/sdd" ] && { found=1; break; }
+    case $d in /) break ;; */*) ;; *) break ;; esac   # relative cwd: no loop
+    d=${d%/*}; [ -n "$d" ] || d=/
+  done
+  [ -n "$found" ] || return 0
+  project_root
+  [ -n "$PROOT" ] && [ -d "$PROOT/.superpowers/sdd" ] || return 0
+  fp=""
+  for pp in "$PROOT"/.superpowers/sdd/*/plan-path; do
+    [ -f "$pp" ] && [ -r "$pp" ] || continue
+    IFS= read -r plan < "$pp" || [ -n "$plan" ] || continue
+    plan=${plan%$'\r'}
+    plan=${plan#"${plan%%[![:space:]]*}"}; plan=${plan%"${plan##*[![:space:]]}"}
+    [ -n "$plan" ] || continue
+    case $plan in /*) target=$plan ;; *) target=${PROOT%/}/$plan ;; esac
+    [ -n "$fp" ] || fp=$(phys "$f")
+    if [ "$f" = "$target" ] || [ "$fp" = "$(phys "$target")" ]; then
+      jd=${pp%/plan-path}; jd=.superpowers/sdd/${jd##*/}
+      decide ask "dev-flow: $plan is a plan in execution (journal $jd); deviations go to the journal — confirm only for a Ruling"
+    fi
+  done
 }
 
 case $TOOL in
-  Bash) [ -n "$AGENT_ID" ] && check_sub_bash "$(field '.tool_input.command')" ;;
+  Bash) [ -n "$AGENT_ID" ] && check_sub_bash "$CMD" ;;
   Agent) check_agent ;;
+  Skill)
+    # Ruling R2: skill name in tool_input.skill. Plans run through execute-plan.
+    case $SKILL in
+      superpowers:subagent-driven-development|superpowers:executing-plans)
+        decide deny "dev-flow: plans run through dev-flow:execute-plan, not $SKILL" ;;
+    esac ;;
+  Write|Edit) check_file ;;
   mcp__*)
     # Ruling R32: read-verb ALLOW-list, fail-closed. The verb is the tool part's
     # leading letters up to the first character that is not a lowercase letter

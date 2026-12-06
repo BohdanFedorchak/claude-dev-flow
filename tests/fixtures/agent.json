@@ -8,7 +8,7 @@
   "tool_input": {
     "description": "Implement task",
     "prompt": "REPLACED_BY_TEST",
-    "subagent_type": "general-purpose",
+    "subagent_type": "dev-flow:implementer",
     "model": "sonnet"
   },
   "tool_use_id": "toolu_test_agent"

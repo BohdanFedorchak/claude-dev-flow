@@ -1,67 +1,51 @@
 ---
 name: bootstrap-project
-description: Use when setting up dev-flow in a project, on the session-start hint "run /dev-flow:bootstrap-project", or when a project has no Testing section in CLAUDE.md or no commit/push prompts in .claude/settings.json - new or existing repository.
+description: Use when setting up dev-flow in a project, on the session-start hint "run /dev-flow:bootstrap-project", when CLAUDE.md has no Testing section or .claude/settings.json no commit/push prompts, or when migrating an existing project to the v1.2 layers.
 ---
 
 # bootstrap-project
 
-Sets a project up for dev-flow: project CLAUDE.md (with a «Testing» section), `.claude/settings.json`, `docs/STATUS.md`, `.gitignore`. Templates live in [templates/](templates/). The test models, e2e choice and gates L1-L3 are defined once in the plugin's `skills/testing/models.md` - read it, do not restate it here or in your questions beyond one line per option.
+Sets a project up for dev-flow: slim CLAUDE.md with a Testing section, `.claude/settings.json`, `docs/STATUS.md`, `.claude/rules/`, `.gitignore`. Templates: [templates/](templates/). Test models and gates L1-L3 live in the plugin's `skills/testing/models.md`: read it, do not restate it. Memory and plan-close rules: `skills/dev-flow/memory.md`, `skills/dev-flow/plan-close.md`: link, do not restate.
 
 ## Hard rules
 
 - **Analyse first, ask second, write last.** Read the project before the first question.
-- **One question at a time.** Wait for the answer; recommend an option with a reason.
-- **Never overwrite or delete anything.** Existing file: show a diff (merge or append), write only after an explicit "yes" for that file. One file, one approval.
-- **Write nothing before approval.** Until then the output is analysis, questions and proposed diffs.
+- **One question per turn.** Recommend an option with a reason.
+- **Diff per file, write after "yes" for that file.** Nothing is written before approval.
+- **Never delete content silently.** Removing text that duplicates the plugin or another file is allowed, as its own diff after its own "yes". Memory entries are archived, never deleted.
 - No commits, no pushes. Leave changes in the working tree.
-- Secrets: never read `.env*` values; names of variables only.
+- Secrets: never read `.env*` values; names only.
 
-## Step 1 - Detect
+## Steps
 
-Check what exists: `CLAUDE.md`, `.claude/settings.json`, `docs/STATUS.md`, `.gitignore`, test files, lockfile. Source files (not just config) present = **existing project**; empty or scaffold-only = **new**. Say which one you decided and why.
+1. **Detect.** `CLAUDE.md` (size, "read at start" lines), `.claude/{settings.json,skills,rules}`, `docs/STATUS.md`, `.gitignore`, `.superpowers/sdd/*` journals, tests, lockfile, untracked template copies at the root. Auto-memory dirs of the main checkout and each worktree ([migration.md](migration.md#memory-dirs)). Source files present = existing project; else new. Say which and why.
+2. **Analyse** (existing). Package manager, framework, lint, CI, test levels and runners, real vs mocked DB, e2e, `git log -20`. Verdict with numbers **in chat only**; files record the model and commands, never counts. Follow the project's model; disagreements become Open questions. Almost no tests: treat as new. Then ask the Questions below (one per turn) before any proposal.
+3. **Classify** CLAUDE.md and project skills against the plugin: same / differs / project-only ([migration.md](migration.md#classify)).
+4. **Memory inventory**: keep / transfer / already in / archive ([migration.md](migration.md#memory-inventory)).
+5. **STATUS trim** to about 30-40 lines ([migration.md](migration.md#status)).
+6. **Journals**: finished ones are closed or archived ([migration.md](migration.md#journals)).
+7. **Rules (L1)**: `.claude/rules/*.md` per topic ([migration.md](migration.md#rules)); example: [templates/rule-example.md](templates/rule-example.md).
+8. **Settings.** [templates/settings.json](templates/settings.json) core, plus `ask` rules for stack tools detected (lockfile, `package.json` scripts, `ops/`): every form, `<tool> ...`, `<pm> <tool> ...`, `<pm> run <script>` (e.g. `pnpm drizzle-kit migrate`, `pnpm run db:migrate`). A rule ending in ` *` (its only wildcard) also matches the bare command: no bare duplicates. Keep only the detected package manager's `publish` line. Existing file: merge diff, keep every existing key and rule, union arrays. `attribution` follows question 6 (none = empty, default = omit the key). [templates/dev-flow.json](templates/dev-flow.json) only when the project wants different models. After writing either file run `jq .` on it; show the output and stop on failure.
+9. **CLAUDE.md** from [templates/CLAUDE.project.md](templates/CLAUDE.project.md), at most 4 KB, no numbers: one diff that also carries step 3's decisions (removals, kept project-only text). The heading must be exactly `## Testing` (`###`-`######` also count; `# Testing` or `## Testing & CI` do not: session-start checks it and otherwise shows the bootstrap hint).
+10. **.gitignore**: `.superpowers/sdd/` and `.superpowers/archive/` (journals stay local; promoted decisions are committed).
+11. **Report** what changed and ask "Commit?" per dev-flow `report.md`. Offer `/context` before and after for the numbers. Bump `Updated:` in STATUS.
 
-## Step 2a - Existing project: analyse
+## Questions (one per turn, in order)
 
-Look, do not assume. Collect, with numbers:
+Skip what the project already answers; confirm it.
 
-- package manager (lockfile), framework and key library versions, `tsconfig` strictness, lint/format config, CI steps;
-- test levels and file naming, runners and commands, real vs mocked DB, e2e presence, support folder, count per level, skipped count; read ~3 sample tests per level;
-- `git log -20` for commit style; branch names in use.
-
-Present a **verdict**: what exists (not what "should" be), the closest preset from `models.md`, the numbers. Then FOLLOW the project's model. Disagreements go to STATUS «Pending decisions», not into the current task. Almost no tests: treat as new.
-
-## Step 2b - New project
-
-Ask the Step 3 questions in order. The first task of the project is the test harness plus the CI checks that run L1.
-
-## Step 3 - Questions (one per turn, in this order)
-
-Skip a question the project already answers; confirm it instead.
-
-1. Test model: pyramid or trophy (new project; existing - confirm the verdict). Recommend from the rule of thumb in `models.md`.
+1. Test model: pyramid or trophy (existing: confirm the verdict). Recommend by the rule of thumb in `models.md`.
 2. e2e smoke before deploy: yes / no / later (3-5 critical flows).
-3. Quality gates: L1 complexity limit (existing: ratchet baseline), L2 coverage + duplication report, L3 mutation on demand. Ask yes/no per level, L1 first.
-4. Docs and journal language (project decision; plugin files are English; chat language is personal).
-5. Approvers: who may give the "yes" to a plan or a commit.
-6. Attribution (AI co-author line): none / default Claude lines / custom text. Until answered the template keeps it empty = none.
-7. Project deploy scripts to add to `permissions.ask` (replace the `./scripts/deploy *` placeholder or remove it).
+3. Gates: L1 complexity (existing: ratchet baseline), L2 coverage + duplication, L3 mutation on demand. yes/no each, L1 first.
+4. Docs and journal language (plugin files are English).
+5. Approvers: who may say "yes" to a plan or a commit.
+6. Attribution (AI co-author line): none / default Claude lines / custom text.
+7. Models per role, only if they differ from the defaults.
 
-## Step 4 - Propose (still nothing written)
+Stack tools found in step 8 are shown as a proposal, not asked one by one. Keep proposal tables to 4 narrow columns or fewer.
 
-For each target show the exact content or diff:
+## What the rules do
 
-- **`CLAUDE.md`**: none -> create from [templates/CLAUDE.project.md](templates/CLAUDE.project.md) filled with the answers. Exists -> append a short pointer block (about 5 lines: uses dev-flow, Testing section, docs language, approvers) with the «Testing» section; never rewrite existing text. The section heading must be exactly `## Testing` (`###`-`######` also count; `# Testing` or `## Testing & CI` do not - session-start checks it and otherwise shows the bootstrap hint).
-- **`.claude/settings.json`**: none -> [templates/settings.json](templates/settings.json). Exists -> **merge diff**: add the template's `extraKnownMarketplaces`, `enabledPlugins`, `permissions.ask`/`deny` entries that are missing; keep every existing key and rule (e.g. `allow`); union the arrays, no duplicates; `attribution` is added only per the Step 3 attribution answer (none = empty value, default = omit the key), shown as its own diff line - never added silently on merge. Drop the `./scripts/deploy *` placeholder if the project has no deploy script (or replace it with the real script from the deploy question).
-- **`docs/STATUS.md`**: none -> [templates/STATUS.md](templates/STATUS.md) (date / Active work table / Now / Next step / Blockers / Pending decisions; the table comes first so the session-start excerpt keeps it). Exists -> only propose adding a missing "Active work" table and "Pending decisions" section.
-- **`.gitignore`**: add `.superpowers/` (the journal is not committed) if absent; append only.
+`ask` prompts before commit, push, tag, publish and other outward actions, even in auto mode. `deny` blocks `git add -A`/`--all`/`.`/`-u`/`--update` (also `git -C <dir> add ...`) and Claude's Read of `.env`, `.env.*` (`.env.example` too: put variable names in docs), plus `cat .env*`, `printenv`, `env` via Bash. The `git * <sub>` forms catch global options (`git -C dir push`) at the price of some false prompts. Rules match the command as written (`env git push` slips through): guard rails, not a security boundary.
 
-Explain what the permission rules do: `ask` prompts before commit/push/deploy, even in auto mode; `deny` blocks `git add -A`/`--all`/`.`/`-u`/`--update` (also as `git -C <dir> add ...`; not `git -c x add -A`) and Claude's Read tool on `.env` and `.env.*` in every mode (not `cat .env` via Bash). `.env.example` is blocked too (a deny cannot be overridden) - put variable names in docs. They enforce "nothing outward without approval" and "secrets never in chat or git". The `git * <sub>` rules also catch global options before the subcommand (`git -C dir push`), at the cost of some false prompts (`git log --grep push`). A rule still matches only the command as written (`env git push`, `/usr/bin/git push` slip through) - rules are guard rails, not a security boundary.
-
-## Step 5 - Write
-
-After an explicit "yes" per file, write exactly the approved content. Then:
-
-1. Validate settings: `jq . .claude/settings.json`.
-2. Tell the person: the SessionStart hint disappears on the next session; teammates must trust the folder before `extraKnownMarketplaces` applies; `.claude/settings.local.json` is personal.
-3. Existing project: list what went to «Pending decisions». New project: name the first task (test harness + CI).
-4. Do not commit. Ask "Commit?" only per the dev-flow report format.
+Tell the person: the hint disappears next session; teammates must trust the folder before `extraKnownMarketplaces` applies; `.claude/settings.local.json` is personal.

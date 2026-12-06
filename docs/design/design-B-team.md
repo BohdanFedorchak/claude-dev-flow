@@ -1,4 +1,5 @@
 # Design B (lens: TEAM) — report of blind designer, condensed faithfully
+> Historical — current behaviour: README + docs/decisions.md
 
 Facts it checked (superpowers 7.0.2 + plugin manifest docs):
 - superpowers SDD ledger `.superpowers/sdd/` is git-ignored → teammates on other machines can't see it; handoff needs a committed record.

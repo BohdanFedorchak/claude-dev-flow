@@ -1,4 +1,5 @@
 # Our design (approved by the developer, 2026-12-03) — dev-flow plugin
+> Historical — current behaviour: README + docs/decisions.md
 
 Context: developer (frontend background, learning backend/architecture) works solo on two repos (API: Hono + Drizzle + Postgres; Web: Vue 3 + PrimeVue + TanStack Query), process grew in their CLAUDE.md files and per-project memory, copies already drifted. Goal: one plugin usable on any project, ready for teammates.
 

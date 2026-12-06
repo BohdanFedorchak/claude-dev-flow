@@ -1,24 +1,33 @@
 {
-  "description": "dev-flow gate: keep subagents git read-only, check model by Risk label, confirm non-read MCP tools",
+  "description": "dev-flow gate: keep subagents git read-only, check dev-flow agent models, route plans to execute-plan, keep project facts out of auto-memory, keep the journal append-only, confirm plan edits and non-read MCP tools",
   "hooks": {
     "SessionStart": [
       {
         "hooks": [
-          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/session-start.sh\"" }
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/session-start.sh\""
+          }
         ]
       }
     ],
     "PreToolUse": [
       {
-        "matcher": "Bash|Agent",
+        "matcher": "Bash|Agent|Skill|Write|Edit",
         "hooks": [
-          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/gate.sh\"" }
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/gate.sh\""
+          }
         ]
       },
       {
         "matcher": "mcp__.*",
         "hooks": [
-          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/gate.sh\"" }
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/gate.sh\""
+          }
         ]
       }
     ]

@@ -1,4 +1,5 @@
 # Design A (lens: MINIMALISM) — condensed faithfully
+> Historical — current behaviour: README + docs/decisions.md
 
 Idea: superpowers covers process, context7 docs; plugin adds only mechanical gates, concrete model policy, committed handoff file, project onboarding. 2 skills + 2 hooks, ~400 lines.
 Facts: plugin `dependencies`, `userConfig` (incl. `options` pickers), hooks, agents, skills; plugin-root CLAUDE.md not loaded → rules via skills or hook-injected context; plugin agents ignore permissionMode and hooks. superpowers 7.0.2 SDD implementers commit per task (review package diffs BASE..HEAD); ledger in git-ignored .superpowers/sdd/; generic model-tier advice exists.
