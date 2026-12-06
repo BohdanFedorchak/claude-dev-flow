@@ -1,7 +1,7 @@
 {
   "name": "dev-flow",
-  "version": "0.1.0",
-  "description": "Development workflow for Claude Code: a git/deploy/subagent gate, a session-start contract, and skills for risk-labelled planning, review and testing.",
+  "version": "0.2.0",
+  "description": "Development workflow for Claude Code: a git/deploy/subagent gate, a session-start contract, and skills for planning, plan execution, review and testing.",
   "author": { "name": "Bohdan Fedorchak" },
   "license": "MIT",
   "dependencies": [

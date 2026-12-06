@@ -1,23 +1,15 @@
-# dev-flow — status
+# Status
 
-**Updated:** 2026-12-03
-
-## Active work
-| Branch | Owner / session | Plan | Last done | Date |
-|---|---|---|---|---|
-| chore/v1.1-small-fixes | Bohdan + Claude | v1.1 small fixes | description in one place, HTTPS note, install block | 2026-12-03 |
+Updated: 2026-12-06
 
 ## Now
-Plan v1 is released: `main` at c09eccc on github.com/BohdanFedorchak/claude-dev-flow (public, MIT). Install from GitHub verified in an isolated config on 2026-12-03: dependencies (superpowers, context7) install automatically, and `--scope project` writes `enabledPlugins`. Small v1.1 fixes are on `chore/v1.1-small-fixes`.
+v1.2 is built on `feat/v1.2` (from main ee45d6f), all in the working tree and uncommitted: Tasks 1-9 done (gate roles and models, memory/plan/journal guards, `execute-plan` and agents, session-start sections, skill slimming, bootstrap v2, README and decisions) and the final review (Opus; one fix round: `review-package.sh` takes task paths). Tests: `tests/run.sh` green. The v1.2 spec and plan are untracked files.
 
 ## Next step
-Step 4: pilot on job-radar-api in a worktree (branch `chore/dev-flow-pilot`) via `bootstrap-project`, live hook checks there, then trim process sections from the job-radar CLAUDE.md files.
-
-## Deferred (v1.1)
-- Live-session checks not yet done: `git -C dir push` prompt, deny rules, worktree `cwd`.
+"Commit?" -> push -> PR -> merge, each with its own "yes". Then re-run the pilot on job-radar-api from `origin/main` (spec section 8) and measure L0 with `/context`.
 
 ## Blockers
-None. Commits and pushes only with the owner's explicit "yes".
+None. Commits and pushes only with the owner's explicit "yes" for that action.
 
-## Pending decisions
+## Open questions
 None.

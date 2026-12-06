@@ -17,7 +17,7 @@ Choosing: ask the developer one question at a time; recommend with a reason. Rul
 
 ## Analysing an existing project
 
-Collect: test levels and file naming (`*.test.ts`, `*.int.test.ts`), runners and commands, real vs mocked DB, e2e presence, support/helpers folder, counts per level, skipped count, CI steps. Present the verdict with numbers, name the closest preset, record it, then follow it. Disagreements with the model go to the project's pending decisions, not into the current task.
+Collect: test levels and file naming (`*.test.ts`, `*.int.test.ts`), runners and commands, real vs mocked DB, e2e presence, support/helpers folder, test and skipped counts, CI steps. Present the verdict with numbers in chat only, name the closest preset, record model, levels, e2e, gates and commands (never counts), then follow it. Disagreements with the model go to `docs/STATUS.md` «Open questions», not into the current task.
 
 ## e2e (part of the model choice)
 

@@ -1,0 +1,7 @@
+{
+  "models": {
+    "implementer": { "default": "sonnet", "allowed": ["sonnet", "opus"] },
+    "task-reviewer": { "default": "sonnet", "allowed": ["sonnet", "opus"] },
+    "risk-reviewer": { "default": "opus", "allowed": ["opus"] }
+  }
+}

@@ -1,4 +1,5 @@
 # dev-flow — synthesis (ours + A minimal + B team + C quality)
+> Historical — current behaviour: README + docs/decisions.md
 
 Basis: the approved design (`our-design.md`) is the skeleton. From the competitors I took only what is cheap and what can be enforced in code. All three agree on four things, and v1 includes all four: (1) a **SessionStart hook** that injects the core gates, (2) a **PreToolUse hook that returns `ask`** for outward actions, (3) **superpowers SDD commits by itself**, so this has to be overridden, (4) **plugin CLAUDE.md is not loaded**, so rules go in skills and hooks.
 

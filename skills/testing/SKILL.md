@@ -10,12 +10,12 @@ Generic testing rules for any project. For the red-green-refactor loop itself us
 ## Step 0: find the project's model (before writing any test)
 
 1. Read CLAUDE.md «Testing». Found a recorded model, levels and commands: FOLLOW it. Changing the model is a separate decision with the developer, never a side effect of a task.
-2. Project test skill exists: load it too.
-3. No «Testing» section: analyse the setup. Find 2-3 recent test files per level as samples; note levels, real vs mocked DB, e2e, runners, naming, helpers dir. Show a verdict with numbers (e.g. "41 unit, 12 integration on real Postgres, 0 e2e"). Follow what exists; offer to record the findings in CLAUDE.md.
+2. Load exactly one test skill: the project's own if it has one; `dev-flow:testing` (this skill) only when it has none.
+3. No «Testing» section: analyse the setup. Find 2-3 recent test files per level as samples; note levels, real vs mocked DB, e2e, runners, naming, helpers dir. Show the verdict with numbers in chat only (e.g. "41 unit, 12 integration on real Postgres, 0 e2e"). Follow what exists; offer to record model, levels, e2e, gates and commands in CLAUDE.md, never the counts.
 4. Almost no tests: treat it like a new project (next line).
 5. New project: choose a preset at bootstrap (`bootstrap-project`).
 
-Presets (pyramid / trophy), the e2e choice and quality gates L1-L3: see [models.md](models.md). They are recorded in CLAUDE.md «Testing» as: model, levels, e2e yes/no/later, gates, commands.
+Presets (pyramid / trophy), the e2e choice and quality gates L1-L3: see [models.md](models.md). They are recorded in CLAUDE.md «Testing» as: model, levels, e2e yes/no/later, gates, commands (never counts).
 
 ## Rules (reviewer checklist mirrors 1-10)
 
@@ -34,7 +34,7 @@ Presets (pyramid / trophy), the e2e choice and quality gates L1-L3: see [models.
 
 - For every new or changed test, name the bug it would catch. Cannot name one: finding.
 - Red flags: an expected value computed by the code under test; status-only assertion with no body or side-effect check; snapshot-only test; mock of the thing being tested; test that passes on an empty implementation; `skip`/`only`/`todo` left in; assertion inside a `catch` that never runs when nothing throws.
-- Risky tasks (the task's `Risk:` label says risky): break the code by hand. Flip a condition, drop a side effect (the event insert), introduce an off-by-one, run the test, then restore the code exactly; `git diff` must show no change afterwards. Test still passes: Critical. This is the cheap step before mutation testing (L3). A read-only reviewer does not run the probe; it asks the main session or implementer to run it.
+- Risky tasks (the plan's risk tier says risky): break the code by hand. Flip a condition, drop a side effect (the event insert), introduce an off-by-one, run the test, then restore the code exactly; `git diff` must show no change afterwards. Test still passes: Critical. This is the cheap step before mutation testing (L3). A read-only reviewer does not run the probe; it asks the main session or implementer to run it.
 - Severity: Critical = rule 3 broken (state changed after an error) or a test survives the probe. Important = rules 1, 2, 4, 5, 6, 7, 9 broken. Minor = rules 8 and 10 (naming, helper copies, docs source).
 
 ## Quality gates

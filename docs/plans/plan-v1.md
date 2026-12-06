@@ -1,4 +1,5 @@
 # Plan v1 — dev-flow plugin
+> Historical — current behaviour: README + docs/decisions.md
 
 **Spec:** `docs/design/synthesis.md` + `docs/design/our-design.md` + `docs/design/decisions-after-synthesis.md` (the last one wins on conflicts). Competitor designs `docs/design/design-{A,B,C}-*.md` are background only.
 

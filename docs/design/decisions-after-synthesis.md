@@ -1,4 +1,5 @@
 # Decisions after synthesis (approved by the developer, 2026-12-03)
+> Historical — current behaviour: README + docs/decisions.md
 
 These override `synthesis.md` where they differ. Spec = `synthesis.md` + `our-design.md` + this file.
 

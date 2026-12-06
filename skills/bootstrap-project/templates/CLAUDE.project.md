@@ -1,19 +1,36 @@
 # <project> - instructions for Claude
 
-This project uses the `dev-flow` plugin (process: `dev-flow` skill; tests: `testing` skill). This file overrides the plugin.
+Uses the `dev-flow` plugin (process: `dev-flow` skill; tests: `testing` skill).
+Models per role: `.claude/dev-flow.json`; everything else in the dev-flow contract is the floor.
 
-## Working rules
+## Product
 
-- Docs and journal language: <language>
-- Approvers (who may say "yes" to a plan or a commit): <names>
-- Docs to read at session start: `docs/STATUS.md`
+<2-3 lines: what it is, for whom.>
+
+## Hard rules
+
+- <one line each, e.g. "No raw SQL outside repositories.">
+- Docs and journal language: <language>. Approvers (who may say "yes" to a plan or a commit): <names>.
 - Secrets never go in chat or git.
+
+## Stack and commands
+
+- <runtime, framework, package manager>
+- Run / build / lint / typecheck: <commands>
+
+## Where things are
+
+| What | Where | Read when |
+|---|---|---|
+| State, next step | `docs/STATUS.md` | resuming work |
+| Decisions | `docs/decisions.md` | changing behaviour |
+| <topic> | `<doc or dir>` | <task type> |
 
 ## Testing
 
-- Model: <pyramid | trophy> (see the plugin's `skills/testing/models.md`); chosen <new project | analysed existing: verdict with numbers>
+- Model: <pyramid | trophy> (see the plugin's `skills/testing/models.md`)
 - Levels and naming: <unit `*.test.ts`; integration `*.int.test.ts`; ...>
 - e2e smoke: <yes: flows | no | later>
-- Commands: <test, integration test, lint, typecheck>
-- Quality gates: L1 <complexity limit; ratchet baseline file or none> / L2 <coverage, jscpd report> / L3 <mutation: on or off>
+- Commands: <test, integration test>
+- Quality gates: L1 <complexity limit; baseline file or none> / L2 <coverage, jscpd report> / L3 <mutation: on or off>
 - Project test skill: <none | path>
