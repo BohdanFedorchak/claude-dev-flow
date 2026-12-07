@@ -582,16 +582,16 @@ mkrepo() {
   [ "$2" = yes ] && printf '# Status\n\n## Now\ntask SS-MARKER in progress\n' > "$1/docs/STATUS.md"
   if [ "$3" = yes ]; then printf '# Project\n\n## Testing\nrun pnpm test\n' > "$1/CLAUDE.md"; else printf '# Project\nno tests section\n' > "$1/CLAUDE.md"; fi
   case "$4" in
-    allow) printf '{"permissions":{"ask":["Bash(git push:*)"]}}' > "$1/.claude/settings.json" ;;
-    deny) printf '{"permissions":{"deny":["Bash(git push *)"]}}' > "$1/.claude/settings.json" ;;
+    allow) printf '{"permissions":{"ask":["Bash(git push:*)"],"deny":["Read(//**/.env)"]}}' > "$1/.claude/settings.json" ;;
+    deny) printf '{"permissions":{"deny":["Bash(git push *)","Read(//**/.env)"]}}' > "$1/.claude/settings.json" ;;
     empty) printf '{"permissions":{"allow":["Bash(ls:*)"]}}' > "$1/.claude/settings.json" ;;
   esac
   (cd "$1" && git add -A && git commit -q -m init) >/dev/null 2>&1
   printf 'x' > "$1/untracked-file.txt"
 }
 
-BOOT='run /dev-flow:bootstrap-project'
-SETL='commit/push/deploy prompts are not configured in .claude/settings.json'
+BOOT='Testing section in CLAUDE.md'
+SETL='ask before commit/push'
 
 mkrepo "$SSTMP/full" yes yes allow
 ss_ctx "$SSTMP/full"
@@ -669,7 +669,9 @@ done
 mkrepo "$SSTMP/tpl" yes yes none
 cp "$TPL" "$SSTMP/tpl/.claude/settings.json"
 ss_ctx "$SSTMP/tpl"
+# bug caught: the template itself leaves a project "not set up" (old Read(./.env) form not recognised as .env protection)
 ss_has 'ss + bootstrap template: no settings line' no "$SETL"
+ss_has 'ss + bootstrap template: no setup line at all' no 'not set up here'
 
 # G4: the directory comes from the hook input `.cwd` (hooks.md: cwd follows Claude into a worktree;
 # CLAUDE_PROJECT_DIR stays at the main checkout) -> git toplevel of cwd, else cwd itself.
@@ -815,13 +817,13 @@ if printf '%s' "$SS_CTX" | utf8_ok; then pass 'ss Cyrillic with LANG/LC_ALL=C: v
 # STATUS line count: 41 -> warning, 40 -> none
 i=0; while [ $i -lt 41 ]; do printf 'l%d\n' "$i"; i=$((i+1)); done > "$SSTMP/sec/docs/STATUS.md"
 ss_ctx "$SSTMP/sec"
-ss_has 'ss STATUS 41 lines: warning' has 'dev-flow: docs/STATUS.md has 41 lines (target ≤ 40)'
+ss_has 'ss STATUS 41 lines: warning' has 'docs/STATUS.md 41 lines > 40'
 i=0; while [ $i -lt 40 ]; do printf 'l%d\n' "$i"; i=$((i+1)); done > "$SSTMP/sec/docs/STATUS.md"
 ss_ctx "$SSTMP/sec"
-ss_has 'ss STATUS 40 lines: no warning' no 'docs/STATUS.md has'
+ss_has 'ss STATUS 40 lines: no warning' no 'lines > 40'
 i=0; while [ $i -lt 40 ]; do printf 'l%d\n' "$i"; i=$((i+1)); done | tr '\n' ' ' > "$SSTMP/sec/docs/STATUS.md"; printf 'last-without-newline\n' >> "$SSTMP/sec/docs/STATUS.md"
 ss_ctx "$SSTMP/sec"
-ss_has 'ss STATUS 1 line: no warning' no 'docs/STATUS.md has'
+ss_has 'ss STATUS 1 line: no warning' no 'lines > 40'
 # STATUS date older than its last commit
 ss_status "$SSTMP/sec" '# Status\nUpdated: 2020-01-01\n## Now\nx\n'
 (cd "$SSTMP/sec" && git add docs/STATUS.md && git commit -q -m st) >/dev/null 2>&1
@@ -853,19 +855,19 @@ menc=$(printf '%s' "$phys" | sed 's|[/.]|-|g')
 mkdir -p "$FH/.claude/projects/$menc/memory"
 i=0; while [ $i -lt 21 ]; do printf 'entry %d\n' "$i"; i=$((i+1)); done > "$FH/.claude/projects/$menc/memory/MEMORY.md"
 ss_with "$SSTMP/mem.d" HOME="$FH"
-ss_has 'ss MEMORY.md 21 lines: warning' has 'dev-flow: MEMORY.md has 21 lines / 1 KB (target ≤ 20 lines, 2 KB)'
+ss_has 'ss MEMORY.md 21 lines: warning' has 'MEMORY.md 21 lines / 1 KB'
 i=0; while [ $i -lt 20 ]; do printf 'entry %d\n' "$i"; i=$((i+1)); done > "$FH/.claude/projects/$menc/memory/MEMORY.md"
 ss_with "$SSTMP/mem.d" HOME="$FH"
-ss_has 'ss MEMORY.md 20 short lines: no warning' no 'MEMORY.md has'
+ss_has 'ss MEMORY.md 20 short lines: no warning' no 'MEMORY.md '
 i=0; while [ $i -lt 5 ]; do printf '%0500d\n' 0; i=$((i+1)); done > "$FH/.claude/projects/$menc/memory/MEMORY.md"
 ss_with "$SSTMP/mem.d" HOME="$FH"
-ss_has 'ss MEMORY.md 2.5 KB in 5 lines: warning, KB rounded up' has 'MEMORY.md has 5 lines / 3 KB'
+ss_has 'ss MEMORY.md 2.5 KB in 5 lines: warning, KB rounded up' has 'MEMORY.md 5 lines / 3 KB'
 ss_with "$SSTMP/full" HOME="$FH"
-ss_has 'ss MEMORY.md of another project: no warning' no 'MEMORY.md has'
+ss_has 'ss MEMORY.md of another project: no warning' no 'MEMORY.md '
 # a worktree of the repo reads the MAIN checkout's memory dir
 (cd "$SSTMP/mem.d" && git worktree add -q "$SSTMP/mem-wt" -b memwt) >/dev/null 2>&1
 ss_with "$SSTMP/mem-wt" HOME="$FH"
-ss_has 'ss MEMORY.md from a linked worktree: main checkout dir used' has 'MEMORY.md has 5 lines'
+ss_has 'ss MEMORY.md from a linked worktree: main checkout dir used' has 'MEMORY.md 5 lines'
 
 # journals
 mkrepo "$SSTMP/jr" no yes allow
@@ -874,15 +876,15 @@ printf 'Task 1: done\nTask 3: checkpoint abc COMPLETE\n' > "$SSTMP/jr/.superpowe
 printf 'Plan v1 closed\n' > "$SSTMP/jr/.superpowers/archive/old/progress.md"
 printf 'Task 9: done\n' > "$SSTMP/jr/.superpowers/sdd/z/progress.md"
 ss_ctx "$SSTMP/jr"
-ss_has 'ss journal: mid-plan "COMPLETE" line is not a finished plan' no 'finished journal not archived: .superpowers/sdd/y'
+ss_has 'ss journal: mid-plan "COMPLETE" line is not a finished plan' no 'finished plan journal'
 ss_has 'ss journal: archive/ never scanned' no 'archive/old'
-ss_has 'ss journal: open journal: no warning' no 'sdd/z'
+ss_has 'ss journal: open journal: no warning' no 'finished plan journal'
 printf 'Task 1: done\n\nplan v1 closed\n\n' > "$SSTMP/jr/.superpowers/sdd/x/progress.md"
 ss_ctx "$SSTMP/jr"
-ss_has 'ss journal: "plan v1 closed" -> warning' has 'dev-flow: finished journal not archived: .superpowers/sdd/x (see dev-flow plan-close.md)'
+ss_has 'ss journal: "plan v1 closed" -> warning' has '1 finished plan journal in .superpowers/sdd'
 printf '## Plan v1.2 COMPLETE\r\n' > "$SSTMP/jr/.superpowers/sdd/x/progress.md"
 ss_ctx "$SSTMP/jr"
-ss_has 'ss journal: heading + CRLF + uppercase -> warning' has 'finished journal not archived: .superpowers/sdd/x'
+ss_has 'ss journal: heading + CRLF + uppercase -> warning' has '1 finished plan journal in .superpowers/sdd'
 
 # superpowers version drift
 mkdir -p "$SSTMP/home2/.claude/plugins"
@@ -938,6 +940,8 @@ i=0; while [ $i -lt 45 ]; do printf 'line %d\n' "$i"; i=$((i+1)); done > "$SSTMP
 longs=''; i=0; while [ $i -lt 30 ]; do longs="${longs}word$i "; i=$((i+1)); done
 { printf '# Status\nUpdated: 2020-01-01\n'; for h in Now 'Next step' Blockers; do printf '## %s\n' "$h"; j=0; while [ $j -lt 30 ]; do printf '%s %s\n' "$longs" "$longs"; j=$((j+1)); done; done; } >> "$SSTMP/all/docs/STATUS.md"
 (cd "$SSTMP/all" && git add docs/STATUS.md && git commit -q -m s) >/dev/null 2>&1
+{ printf '# Project\nno tests section\n'; perl -e 'print "a" x 4500'; printf '\n'; } > "$SSTMP/all/CLAUDE.md"
+printf 'copy\n' > "$SSTMP/all/CLAUDE.project.md"; printf 'copy\n' > "$SSTMP/all/STATUS.md"
 mkdir -p "$SSTMP/all/.superpowers/sdd/j"; printf 'plan closed\n' > "$SSTMP/all/.superpowers/sdd/j/progress.md"
 aphys=$(cd "$SSTMP/all" && pwd -P); aenc=$(printf '%s' "$aphys" | sed 's|[/.]|-|g')
 mkdir -p "$SSTMP/home3/.claude/projects/$aenc/memory" "$SSTMP/home3/.claude/plugins"
@@ -947,7 +951,7 @@ i=0; while [ $i -lt 40 ]; do printf 'x' > "$SSTMP/all/untracked-long-name-$i-xxx
 ss_with "$SSTMP/all" HOME="$SSTMP/home3" PATH="$SSTMP/ghmany:$PATH"
 len=$(printf '%s' "$SS_CTX" | uchars)
 if [ "$SS_CODE" -eq 0 ] && [ "$len" -gt 2500 ] && [ "$len" -le 3000 ]; then pass 'ss all warnings: <= 3000 chars (and cap reached)'; else fail 'ss all warnings: <= 3000 chars (and cap reached)' "exit $SS_CODE, length $len"; fi
-for w in 'CLAUDE.md has no Testing section' 'prompts are not configured' 'docs/STATUS.md has 1' 'is older than its last commit' 'MEMORY.md has 30 lines' 'finished journal not archived' 'superpowers 9.9.9 installed' '8. Load `dev-flow`'; do
+for w in 'Testing section in CLAUDE.md' 'ask before commit/push' 'CLAUDE.md 5 KB > 4 KB' 'lines > 40' 'is older than its last commit' 'MEMORY.md 30 lines' 'finished plan journal' 'CLAUDE.project.md in the project root' 'STATUS.md in the project root' 'superpowers 9.9.9 installed' '8. Load `dev-flow`'; do
   ss_has "ss all warnings: $w" has "$w"
 done
 
@@ -1225,8 +1229,8 @@ for r in 'Bash(git commit *)' 'Bash(git push *)' 'Bash(git merge *)' 'Bash(git r
          'Bash(npm publish *)' 'Bash(pnpm publish *)' 'Bash(yarn publish *)' 'Bash(bun publish *)'; do
   if jq -e --arg r "$r" '.permissions.ask | index($r) != null' "$B8/settings.json" >/dev/null 2>&1; then pass "b8 template ask core: $r"; else fail "b8 template ask core: $r" 'missing in permissions.ask'; fi
 done
-# bug caught: the plugin and attribution keys lost
-for k in '.extraKnownMarketplaces."dev-flow"' '.enabledPlugins."dev-flow@dev-flow"' '.attribution.commit' '.attribution.pr'; do
+# bug caught: the plugin keys lost
+for k in '.extraKnownMarketplaces."dev-flow"' '.enabledPlugins."dev-flow@dev-flow"'; do
   if jq -e "$k != null" "$B8/settings.json" >/dev/null 2>&1; then pass "b8 template key: $k"; else fail "b8 template key: $k" 'missing'; fi
 done
 # bug caught: stack-specific ask noise for a project that has none (pilot: vercel/fly/terraform/kubectl/...)
@@ -1234,7 +1238,7 @@ for w in vercel fly flyctl terraform kubectl wrangler drizzle-kit './scripts/dep
   if jq -e --arg w "$w" '[.permissions.ask[] | select(contains($w))] | length == 0' "$B8/settings.json" >/dev/null 2>&1; then pass "b8 template: no $w rule"; else fail "b8 template: no $w rule" 'stack rule in the core'; fi
 done
 # bug caught: .env reachable through Bash (cat/printenv/env) while Read is denied
-for r in 'Bash(cat .env*)' 'Bash(printenv*)' 'Bash(env)' 'Read(./.env)' 'Read(./.env.*)'; do
+for r in 'Bash(cat .env*)' 'Bash(printenv*)' 'Bash(env)'; do
   if jq -e --arg r "$r" '.permissions.deny | index($r) != null' "$B8/settings.json" >/dev/null 2>&1; then pass "b8 template deny: $r"; else fail "b8 template deny: $r" 'missing in permissions.deny'; fi
 done
 # bug caught: redundant bare forms (Bash(cmd *) already matches bare cmd; docs permissions#wildcard-patterns)
@@ -1295,11 +1299,14 @@ ss_has 'b8 ss + CLAUDE template: no bootstrap hint' no "$BOOT"
 # bug caught: SKILL.md grows past the budget or keeps the removed v1 concepts; migration.md missing
 n=$(wc -l < "$BP/SKILL.md" | tr -d ' ')
 if [ "$n" -le 80 ]; then pass 'b8 bootstrap SKILL.md <= 80 lines'; else fail 'b8 bootstrap SKILL.md <= 80 lines' "$n lines"; fi
-if [ -f "$BP/migration.md" ]; then pass 'b8 migration.md exists'; else fail 'b8 migration.md exists' 'missing'; fi
-if ! grep -qiE 'Active work|Pending decisions|append only|Docs to read at session start|overrides by name|overridable by name' "$BP/SKILL.md" "$BP/migration.md" 2>/dev/null; then pass 'b8 skill: removed v1 concepts gone'; else fail 'b8 skill: removed v1 concepts gone' 'found'; fi
-if grep -q 'migration.md' "$BP/SKILL.md" && grep -q 'dev-flow.json' "$BP/SKILL.md"; then pass 'b8 SKILL.md points to migration.md and dev-flow.json'; else fail 'b8 SKILL.md points to migration.md and dev-flow.json' 'missing'; fi
+CPD="$ROOT/skills/cleanup-project"
+# v1.3 Task 5: migration.md lives in cleanup-project; bootstrap's copy is gone
+if [ -f "$CPD/migration.md" ] && [ ! -e "$BP/migration.md" ]; then pass 'b8 migration.md exists in cleanup-project, gone from bootstrap'; else fail 'b8 migration.md exists in cleanup-project, gone from bootstrap' 'wrong place'; fi
+if ! grep -qiE 'Active work|Pending decisions|append only|Docs to read at session start|overrides by name|overridable by name' "$BP/SKILL.md" "$CPD/migration.md" 2>/dev/null; then pass 'b8 skill: removed v1 concepts gone'; else fail 'b8 skill: removed v1 concepts gone' 'found'; fi
+# v1.3 Task 4: the migration steps move to cleanup-project; bootstrap no longer links migration.md
+if ! grep -q 'migration.md' "$BP/SKILL.md" && grep -q 'dev-flow.json' "$BP/SKILL.md"; then pass 'b8 SKILL.md has no migration.md link and still mentions dev-flow.json'; else fail 'b8 SKILL.md has no migration.md link and still mentions dev-flow.json' 'migration.md linked or dev-flow.json missing'; fi
 # bug caught: dead relative links
-for f in "$BP/SKILL.md" "$BP/migration.md"; do
+for f in "$BP/SKILL.md" "$CPD/migration.md" "$CPD/SKILL.md"; do
   bad=""
   for l in $(grep -o '](\([^)#]*\.\(md\|json\)\)[^)]*)' "$f" 2>/dev/null | sed 's/^](//; s/)$//; s/#.*//'); do
     case "$l" in http*) continue ;; esac
@@ -1311,13 +1318,28 @@ done
 rm -rf "$B8TMP"
 
 
+# ---- v1.3 Task 3: settings template secrets ----
+T3TPL="$ROOT/skills/bootstrap-project/templates/settings.json"
+# bug caught: the template no longer parses after the edit (every rule silently lost)
+if jq -e . "$T3TPL" >/dev/null 2>&1; then pass 'v13t3 template parses'; else fail 'v13t3 template parses' "jq failed on $T3TPL"; fi
+# bug caught: .env in a subfolder or in the main checkout (seen from a worktree) stays readable (spec 5.4 finding 8)
+for r in 'Read(//**/.env)' 'Read(//**/.env.*)'; do
+  if jq -e --arg r "$r" '.permissions.deny | index($r) != null' "$T3TPL" >/dev/null 2>&1; then pass "v13t3 template deny: $r"; else fail "v13t3 template deny: $r" 'missing in permissions.deny'; fi
+done
+# bug caught: the old cwd-only form left next to the new one (people read it as the protection)
+if jq -e '[.permissions.deny[] | select(startswith("Read(./.env"))] | length == 0' "$T3TPL" >/dev/null 2>&1; then pass 'v13t3 template deny: no Read(./.env...) entry'; else fail 'v13t3 template deny: no Read(./.env...) entry' 'old form present'; fi
+# bug caught: empty attribution forced on every project (spec 5.2: default = Claude Code's own)
+if jq -e 'has("attribution") | not' "$T3TPL" >/dev/null 2>&1; then pass 'v13t3 template: no attribution key'; else fail 'v13t3 template: no attribution key' 'present'; fi
+# bug caught: a stack rule (wrangler .dev.vars) leaks into the core template
+if jq -e '[.permissions.deny[] | select(contains(".dev.vars"))] | length == 0' "$T3TPL" >/dev/null 2>&1; then pass 'v13t3 template: no .dev.vars rule in the core'; else fail 'v13t3 template: no .dev.vars rule in the core' 'stack rule in the core'; fi
+
 # ---- Task 9: plugin repo housekeeping and docs ----
 
 # bug caught: version not bumped (installs keep the old cache) or description keeps the removed Risk label
 PJ="$ROOT/.claude-plugin/plugin.json"
 if jq -e . "$PJ" >/dev/null 2>&1; then pass 't9 plugin.json parses'; else fail 't9 plugin.json parses' 'invalid JSON'; fi
 v=$(jq -r '.version // empty' "$PJ" 2>/dev/null)
-if [ "$v" = 0.2.0 ]; then pass 't9 plugin.json version 0.2.0'; else fail 't9 plugin.json version 0.2.0' "got '$v'"; fi
+if [ "$v" = 0.3.0 ]; then pass 't9 plugin.json version 0.3.0'; else fail 't9 plugin.json version 0.3.0' "got '$v'"; fi
 # bug caught: docs still describe the removed `Risk:` brief label
 for f in "$PJ" "$ROOT/README.md"; do
   if ! grep -qiE 'Risk:|risk-label' "$f" 2>/dev/null && [ -f "$f" ]; then pass "t9 no Risk: / risk-label: $(basename "$f")"; else fail "t9 no Risk: / risk-label: $(basename "$f")" 'found or missing'; fi
@@ -1349,6 +1371,279 @@ n=$(wc -l < "$ROOT/docs/STATUS.md" 2>/dev/null | tr -d ' ')
 if [ "${n:-999}" -le 40 ]; then pass 't9 STATUS.md <= 40 lines'; else fail 't9 STATUS.md <= 40 lines' "$n lines"; fi
 ss_ctx "$ROOT"
 ss_has 't9 session-start on this repo: no STATUS size warning' no 'lines (target'
+
+# ---- v1.3 Task 1: person-facing labels ----
+# label_hits <file-or-text>: prints internal labels found (perl regex from the plan's Global Constraints)
+label_hits() {
+  if [ -f "$1" ]; then
+    perl -ne 'while (/(\bL[0-3]\b|\b[DRF][0-9]+\b|\bRuling\b)/g) { print "$1\n" }' "$1"
+  else
+    printf '%s\n' "$1" | perl -ne 'while (/(\bL[0-3]\b|\b[DRF][0-9]+\b|\bRuling\b)/g) { print "$1\n" }'
+  fi
+}
+# label_check <name> <file-or-text>: pass when no internal label is present
+label_check() {
+  hits=$(label_hits "$2" | head -n 3 | tr '\n' ' ')
+  if [ -z "$hits" ]; then pass "$1"; else fail "$1" "internal labels found: $hits"; fi
+}
+# say_blocks <file>: prints the bodies of ```say blocks
+say_blocks() {
+  perl -ne 'if (/^\s*```say\s*$/) { $in = 1; next } if ($in && /^\s*```\s*$/) { $in = 0; next } print if $in' "$1"
+}
+# bug caught: label regex too loose (HTML5, L10n, B2B flagged) or too weak (L2, R7 pass)
+if [ -n "$(label_hits 'see L2 gate')" ]; then pass 'v13t1 helper: L2 matches'; else fail 'v13t1 helper: L2 matches' 'no match'; fi
+if [ -n "$(label_hits 'Ruling R7')" ]; then pass 'v13t1 helper: Ruling R7 matches'; else fail 'v13t1 helper: Ruling R7 matches' 'no match'; fi
+if [ -z "$(label_hits 'HTML5 L10n, B2B')" ]; then pass 'v13t1 helper: HTML5 L10n B2B do not match'; else fail 'v13t1 helper: HTML5 L10n B2B do not match' 'false positive'; fi
+# bug caught: say_blocks reads the wrong fence, so labels in person-facing examples go unchecked
+LT="$ETMP/v13t1"; mkdir -p "$LT" && [ -d "$LT" ] || { echo "mkdir failed"; exit 1; }
+printf '```say\nsee L1 here\n```\n' > "$LT/say.md"
+printf '```text\nsee L1 here\n```\n' > "$LT/text.md"
+if [ -n "$(label_hits "$(say_blocks "$LT/say.md")")" ]; then pass 'v13t1 helper: L1 in say block matches'; else fail 'v13t1 helper: L1 in say block matches' 'no match'; fi
+if [ -z "$(label_hits "$(say_blocks "$LT/text.md")")" ]; then pass 'v13t1 helper: L1 in text block ignored'; else fail 'v13t1 helper: L1 in text block ignored' 'false positive'; fi
+rm -rf "$LT"
+# bug caught: internal labels leak into files the person reads (templates)
+for f in "$ROOT"/skills/bootstrap-project/templates/*; do
+  [ -f "$f" ] && label_check "v13t1 no labels in template $(basename "$f")" "$f"
+done
+# bug caught: internal labels inside person-facing say blocks anywhere in skills
+for f in $(find "$ROOT/skills" -name '*.md' | sort); do
+  sb=$(say_blocks "$f")
+  [ -n "$sb" ] && label_check "v13t1 say blocks of ${f#$ROOT/}" "$sb"
+done
+# bug caught: talk rules missing, too long, or not linked from the skills that talk to the person
+TK="$ROOT/skills/dev-flow/talk.md"
+if [ -f "$TK" ]; then pass 'v13t1 talk.md exists'; else fail 'v13t1 talk.md exists' 'missing'; fi
+n=$(wc -l < "$TK" 2>/dev/null | tr -d ' ')
+if [ "${n:-999}" -le 25 ]; then pass 'v13t1 talk.md <= 25 lines'; else fail 'v13t1 talk.md <= 25 lines' "${n:-missing} lines"; fi
+if grep -q 'info string .say.' "$TK" 2>/dev/null; then pass 'v13t1 talk.md explains say blocks'; else fail 'v13t1 talk.md explains say blocks' 'no say mention'; fi
+for f in skills/dev-flow/SKILL.md skills/dev-flow/report.md skills/execute-plan/SKILL.md skills/dev-flow/plan-close.md; do
+  if grep -q 'talk\.md' "$ROOT/$f" 2>/dev/null; then pass "v13t1 $f links talk.md"; else fail "v13t1 $f links talk.md" 'no link'; fi
+done
+# bug caught: gates still called L1-L3 in the testing skill, or plain names missing
+for f in skills/testing/models.md skills/testing/SKILL.md; do
+  if grep -q 'complexity check' "$ROOT/$f" && grep -q 'mutation testing' "$ROOT/$f"; then pass "v13t1 $f has plain gate names"; else fail "v13t1 $f has plain gate names" 'missing complexity check / mutation testing'; fi
+  if grep -qE '\bL[1-3]\b' "$ROOT/$f"; then fail "v13t1 $f has no L1-L3" "$(grep -nE '\bL[1-3]\b' "$ROOT/$f" | head -n 2)"; else pass "v13t1 $f has no L1-L3"; fi
+done
+# bug caught: template Testing line drifts from the agreed gate wording
+if grep -qF -- '- Quality gates: complexity check <limit; baseline file or none> / coverage and duplication check <report or off> / mutation testing <on or off>' "$ROOT/skills/bootstrap-project/templates/CLAUDE.project.md"; then pass 'v13t1 template Quality gates line'; else fail 'v13t1 template Quality gates line' 'differs'; fi
+
+
+# ---- v1.3 Task 2: session-start merged hints ----
+# mkcl <dir> <bytes>: CLAUDE.md with a Testing section, exactly <bytes> bytes
+mkcl() { { printf '# P\n\n## Testing\nx\n'; perl -e 'print "a" x 6000'; } | head -c "$2" > "$1/CLAUDE.md"; }
+TIDY='dev-flow: project can be tidied ('
+# bug caught: the two v1.2 setup lines survive, or an item is missing / out of order
+mkrepo "$SSTMP/v3a" yes no none
+rm -f "$SSTMP/v3a/CLAUDE.md" "$SSTMP/v3a/.claude/settings.json"
+ss_ctx "$SSTMP/v3a"
+ss_has 'v13t2 bare repo: one setup line, three items in order' has 'dev-flow: not set up here (missing: Testing section in CLAUDE.md, ask before commit/push, .env read protection) — offer the person the quick setup (/dev-flow:bootstrap-project) in plain words'
+ss_has 'v13t2 bare repo: old bootstrap wording gone' no 'run /dev-flow:bootstrap-project'
+ss_has 'v13t2 bare repo: no tidy line' no "$TIDY"
+# bug caught: a fully set-up project is nagged
+mkrepo "$SSTMP/v3b" yes yes allow
+ss_ctx "$SSTMP/v3b"
+ss_has 'v13t2 set-up project: no setup line' no 'not set up here'
+# bug caught (Review Focus 1): a v1.2 project (Read(./.env) only) is not told to re-run, or is told about rules it has
+mkrepo "$SSTMP/v3c" yes yes none
+printf '{"permissions":{"ask":["Bash(git push *)"],"deny":["Read(./.env)","Read(./.env.*)"]}}' > "$SSTMP/v3c/.claude/settings.json"
+ss_ctx "$SSTMP/v3c"
+ss_has 'v13t2 v1.2 settings: only .env protection missing' has '(missing: .env read protection)'
+# bug caught: size counted in chars, or off by one at the 4 KB boundary
+mkrepo "$SSTMP/v3d" yes yes allow
+mkcl "$SSTMP/v3d" 4096
+ss_ctx "$SSTMP/v3d"
+ss_has 'v13t2 CLAUDE.md 4096 bytes: no tidy line' no "$TIDY"
+mkcl "$SSTMP/v3d" 4097
+ss_ctx "$SSTMP/v3d"
+ss_has 'v13t2 CLAUDE.md 4097 bytes: tidy item' has 'CLAUDE.md 5 KB > 4 KB'
+perl -CS -Mutf8 -e 'print "# P\n\n## Testing\n", "я" x 2100, "\n"' > "$SSTMP/v3d/CLAUDE.md"
+ss_ctx "$SSTMP/v3d"
+ss_has 'v13t2 CLAUDE.md Cyrillic 2100 chars (> 4096 bytes): tidy item' has 'CLAUDE.md 5 KB > 4 KB'
+# bug caught: old warnings kept next to the merged line, or the merged line splits / reorders
+mkrepo "$SSTMP/v3e" no yes allow
+i=0; while [ $i -lt 41 ]; do printf 'l%d\n' "$i"; i=$((i+1)); done > "$SSTMP/v3e/docs/STATUS.md"
+mkdir -p "$SSTMP/v3e/.superpowers/sdd/x"; printf 'plan closed\n' > "$SSTMP/v3e/.superpowers/sdd/x/progress.md"
+ephys=$(cd "$SSTMP/v3e" && pwd -P); eenc=$(printf '%s' "$ephys" | sed 's|[/.]|-|g')
+mkdir -p "$SSTMP/v3home/.claude/projects/$eenc/memory"
+i=0; while [ $i -lt 21 ]; do printf 'e\n'; i=$((i+1)); done > "$SSTMP/v3home/.claude/projects/$eenc/memory/MEMORY.md"
+ss_with "$SSTMP/v3e" HOME="$SSTMP/v3home"
+ss_has 'v13t2 merged tidy line: three items in order' has 'dev-flow: project can be tidied (docs/STATUS.md 41 lines > 40, MEMORY.md 21 lines / 1 KB, 1 finished plan journal in .superpowers/sdd) — offer /dev-flow:cleanup-project when the person has time; never start it unasked'
+n=$(printf '%s\n' "$SS_CTX" | grep -c '^dev-flow: project can be tidied')
+if [ "$n" -eq 1 ]; then pass 'v13t2 merged tidy line: exactly one'; else fail 'v13t2 merged tidy line: exactly one' "found $n"; fi
+ss_has 'v13t2 old STATUS warning gone' no 'docs/STATUS.md has'
+ss_has 'v13t2 old MEMORY warning gone' no 'MEMORY.md has'
+ss_has 'v13t2 old journal warning gone' no 'finished journal not archived'
+# bug caught: template-copy line missing, or fires on a real older-layout root STATUS.md (Review Focus 2)
+TCL='looks like a leftover template copy — ask the person before deleting'
+mkrepo "$SSTMP/v3f" no yes allow
+printf 'copy\n' > "$SSTMP/v3f/CLAUDE.project.md"
+ss_ctx "$SSTMP/v3f"
+ss_has 'v13t2 root CLAUDE.project.md: template-copy line' has "dev-flow: CLAUDE.project.md in the project root $TCL"
+printf '# Status\n\n## Now\nreal custom status\n' > "$SSTMP/v3f/STATUS.md"
+ss_ctx "$SSTMP/v3f"
+ss_has 'v13t2 lone custom root STATUS.md: no template-copy line' no 'STATUS.md in the project root'
+printf '## Now\nsomething\n' > "$SSTMP/v3f/docs/STATUS.md"
+ss_ctx "$SSTMP/v3f"
+ss_has 'v13t2 root STATUS.md + docs/STATUS.md: template-copy line' has "dev-flow: STATUS.md in the project root $TCL"
+rm -f "$SSTMP/v3f/docs/STATUS.md"
+cp "$ROOT/skills/bootstrap-project/templates/STATUS.md" "$SSTMP/v3f/STATUS.md"
+ss_ctx "$SSTMP/v3f"
+ss_has 'v13t2 root STATUS.md identical to template, no docs/: template-copy line' has "dev-flow: STATUS.md in the project root $TCL"
+# bug caught (task-2 review): plugin root resolved after `cd` -> script started by a relative path misses the template
+rel=$(cd "$ROOT" && printf '{"cwd":"%s"}' "$SSTMP/v3f" | env -u CLAUDE_PROJECT_DIR perl -e 'alarm 10; exec @ARGV' bash scripts/session-start.sh 2>/dev/null | jq -r '.hookSpecificOutput.additionalContext // empty' 2>/dev/null)
+case "$rel" in *"dev-flow: STATUS.md in the project root $TCL"*) pass 'v13t2 relative script path: template compare still works' ;; *) fail 'v13t2 relative script path: template compare still works' 'template-copy line missing' ;; esac
+# bug caught: a non-git directory loses the setup line or fails
+mkdir -p "$SSTMP/v3g"
+ss_ctx "$SSTMP/v3g"
+if [ "$SS_CODE" -eq 0 ]; then pass 'v13t2 no git repo: exit 0'; else fail 'v13t2 no git repo: exit 0' "exit $SS_CODE"; fi
+ss_has 'v13t2 no git repo: setup line present' has 'not set up here (missing: Testing section in CLAUDE.md'
+# bug caught: every hint on pushes the output over the cap, or leaks internal labels (fixture of "ss all warnings")
+ss_with "$SSTMP/all" HOME="$SSTMP/home3" PATH="$SSTMP/ghmany:$PATH"
+len=$(printf '%s' "$SS_CTX" | uchars)
+if [ "$SS_CODE" -eq 0 ] && [ "$len" -le 3000 ]; then pass 'v13t2 all hints on: <= 3000 chars'; else fail 'v13t2 all hints on: <= 3000 chars' "exit $SS_CODE, length $len"; fi
+ss_has 'v13t2 all hints on: setup line survives' has 'dev-flow: not set up here'
+label_check 'v13t2 all hints on: no internal labels' "$SS_CTX"
+
+# ---- v1.3 Task 4: quick start ----
+BPS="$ROOT/skills/bootstrap-project/SKILL.md"
+# bug caught: the quick-start skill grows back into the v1.2 wall of text
+n=$(wc -l < "$BPS" | tr -d ' ')
+if [ "$n" -le 80 ]; then pass 'v13t4 SKILL.md <= 80 lines'; else fail 'v13t4 SKILL.md <= 80 lines' "$n lines"; fi
+# bug caught: no person-facing examples, so the proposal shape is not pinned
+nsay=$(grep -cE '^[[:space:]]*```say[[:space:]]*$' "$BPS")
+if [ "$nsay" -ge 2 ]; then pass 'v13t4 SKILL.md has >= 2 say blocks'; else fail 'v13t4 SKILL.md has >= 2 say blocks' "$nsay"; fi
+# bug caught: the say-block label loop never ran on bootstrap (no real blocks), so labels slip through unseen
+sbt=$(say_blocks "$BPS")
+if [ -n "$sbt" ]; then pass 'v13t4 say_blocks of SKILL.md is non-empty'; else fail 'v13t4 say_blocks of SKILL.md is non-empty' 'empty'; fi
+label_check 'v13t4 say blocks of bootstrap SKILL.md: no internal labels' "$sbt"
+# bug caught: required steps or rules dropped in the rewrite
+for pat in 'git status --porcelain' '.superpowers/' '.dev.vars'; do
+  if grep -qF -- "$pat" "$BPS"; then pass "v13t4 SKILL.md mentions $pat"; else fail "v13t4 SKILL.md mentions $pat" 'missing'; fi
+done
+# bug caught: the write-only-target-paths rule lost (stray template copies in the project)
+if grep -qi 'never write template cop' "$BPS"; then pass 'v13t4 SKILL.md: never write template copies'; else fail 'v13t4 SKILL.md: never write template copies' 'rule missing'; fi
+# bug caught: attribution default flips to writing the key (empty strings) instead of omitting it
+if grep -qF 'omit the key' "$BPS"; then pass 'v13t4 SKILL.md: attribution default omits the key'; else fail 'v13t4 SKILL.md: attribution default omits the key' 'missing'; fi
+# bug caught: re-run overwrites existing settings instead of merging (union)
+if grep -qi 'keep every existing key and rule (union)' "$BPS"; then pass 'v13t4 SKILL.md: existing settings merged as union'; else fail 'v13t4 SKILL.md: existing settings merged as union' 'missing'; fi
+# bug caught (scenario B): re-run "completes" an existing CLAUDE.md from the template and bumps STATUS date as extras
+if grep -qF 'An existing CLAUDE.md is never rewritten from the template (only a missing `## Testing` section is added); STATUS content and date are not setup items.' "$BPS"; then pass 'v13t4 SKILL.md: re-run never completes CLAUDE.md or bumps STATUS'; else fail 'v13t4 SKILL.md: re-run never completes CLAUDE.md or bumps STATUS' 'missing'; fi
+# bug caught (scenario A2): the literal ```say fence and marker get printed in the proposal
+if grep -qF 'The `say` blocks below are examples of the shape; the fence and the word `say` are never part of the message:' "$BPS"; then pass 'v13t4 SKILL.md: say fence never printed'; else fail 'v13t4 SKILL.md: say fence never printed' 'missing'; fi
+# bug caught: bootstrap still links the migration steps that moved to cleanup-project
+if ! grep -q 'migration.md' "$BPS"; then pass 'v13t4 SKILL.md: no migration.md link'; else fail 'v13t4 SKILL.md: no migration.md link' 'linked'; fi
+# bug caught: old gate/layer vocabulary leaks back into the description or body
+if ! grep -qE 'L1-L3|Rules \(L1\)|v1\.2 layers' "$BPS"; then pass 'v13t4 SKILL.md: old layer vocabulary gone'; else fail 'v13t4 SKILL.md: old layer vocabulary gone' 'found'; fi
+# bug caught: attribution written as empty strings by default
+if ! grep -qE 'none = empty' "$BPS"; then pass 'v13t4 SKILL.md: no empty-attribution default'; else fail 'v13t4 SKILL.md: no empty-attribution default' 'found'; fi
+# bug caught: STATUS template does not say headings are fixed English or the 400-char cap
+STT="$ROOT/skills/bootstrap-project/templates/STATUS.md"
+if grep -q '400' "$STT" && grep -q 'English' "$STT"; then pass 'v13t4 STATUS template: English headings and 400-char cap'; else fail 'v13t4 STATUS template: English headings and 400-char cap' 'missing'; fi
+
+# ---- v1.3 Task 5: cleanup ----
+CPS="$CPD/SKILL.md"; CPM="$CPD/migration.md"; DFS="$ROOT/skills/dev-flow/SKILL.md"
+# bug caught: either file missing after the move, or the old copy lingers (two sources of truth)
+if [ -f "$CPS" ] && [ -f "$CPM" ] && [ ! -e "$BP/migration.md" ]; then pass 'v13t5 cleanup files exist, old migration.md gone'; else fail 'v13t5 cleanup files exist, old migration.md gone' 'missing or lingering'; fi
+# bug caught: the skill grows back into a wall of text
+n=$(wc -l < "$CPS" 2>/dev/null | tr -d ' ')
+if [ -n "$n" ] && [ "$n" -gt 0 ] && [ "$n" -le 60 ]; then pass 'v13t5 SKILL.md <= 60 lines'; else fail 'v13t5 SKILL.md <= 60 lines' "${n:-0} lines"; fi
+# bug caught: no person-facing example, the pick-list shape is not pinned; labels in it unseen
+nsay=$(grep -cE '^[[:space:]]*```say[[:space:]]*$' "$CPS" 2>/dev/null)
+if [ "${nsay:-0}" -ge 1 ]; then pass 'v13t5 SKILL.md has >= 1 say block'; else fail 'v13t5 SKILL.md has >= 1 say block' "${nsay:-0}"; fi
+sbc=$(say_blocks "$CPS" 2>/dev/null)
+if [ -n "$sbc" ]; then pass 'v13t5 say_blocks of SKILL.md is non-empty'; else fail 'v13t5 say_blocks of SKILL.md is non-empty' 'empty'; fi
+label_check 'v13t5 say blocks of cleanup SKILL.md: no internal labels' "$sbc"
+# bug caught: the description loses a trigger (hint, quick-start handover, the word)
+if grep -qF 'Use when the person asks to tidy the project («уборка», cleanup), on the session-start "project can be tidied" hint, or when quick start hands over a cleanup item.' "$CPS" 2>/dev/null; then pass 'v13t5 SKILL.md description pinned'; else fail 'v13t5 SKILL.md description pinned' 'missing'; fi
+# bug caught: the literal fence gets printed to the person
+if grep -qF 'the fence and the word `say` are never part of the message' "$CPS" 2>/dev/null; then pass 'v13t5 SKILL.md: say fence never printed'; else fail 'v13t5 SKILL.md: say fence never printed' 'missing'; fi
+# bug caught (scenario C re-run): the say fence still printed; both skills must say how to send instead
+for f in "$CPS" "$BPS"; do if grep -qF 'never part of the message: send it as plain text, not in a code block.' "$f" 2>/dev/null; then pass "v13t5 plain-text send rule: ${f#$ROOT/}"; else fail "v13t5 plain-text send rule: ${f#$ROOT/}" 'missing'; fi; done
+# bug caught (Review Focus 5): "delete old memory" really deletes entries
+if grep -qF 'Memory is archived, never deleted, also when the person says "delete".' "$CPS" 2>/dev/null; then pass 'v13t5 SKILL.md: memory archived even on "delete"'; else fail 'v13t5 SKILL.md: memory archived even on "delete"' 'missing'; fi
+# bug caught: removal without a diff and its own "yes"
+if grep -qF 'removes or moves text: show the diff, wait for its own "yes"' "$CPS" 2>/dev/null; then pass 'v13t5 SKILL.md: diff and own yes'; else fail 'v13t5 SKILL.md: diff and own yes' 'missing'; fi
+# bug caught: writes happen before the pick
+if grep -qF 'nothing written before the pick' "$CPS" 2>/dev/null; then pass 'v13t5 SKILL.md: nothing written before the pick'; else fail 'v13t5 SKILL.md: nothing written before the pick' 'missing'; fi
+# bug caught: a root-level template copy is deleted without asking
+if grep -qF 'a stray template copy (root `CLAUDE.project.md`, root `STATUS.md` equal to the template): ask before deleting' "$CPS" 2>/dev/null; then pass 'v13t5 SKILL.md: template copy asks before deleting'; else fail 'v13t5 SKILL.md: template copy asks before deleting' 'missing'; fi
+# bug caught: a root STATUS.md equal to the template is deleted without asking
+if grep -qF 'Identical to the template: ask before deleting' "$CPM" 2>/dev/null; then pass 'v13t5 migration.md: template STATUS asks before deleting'; else fail 'v13t5 migration.md: template STATUS asks before deleting' 'missing'; fi
+# bug caught: MEMORY.md lines removed before the mv, the mv refused -> index out of sync (scenario C)
+if grep -qF 'remove its line from `MEMORY.md` only after the `mv` succeeded' "$CPM" 2>/dev/null; then pass 'v13t5 migration.md: MEMORY.md line removed only after mv'; else fail 'v13t5 migration.md: MEMORY.md line removed only after mv' 'missing'; fi
+# bug caught: a journal decision named by its id to the person (scenario C said R2)
+if grep -qF 'name each decision by what it says, never by its journal id' "$CPM" 2>/dev/null; then pass 'v13t5 migration.md: decisions named by content'; else fail 'v13t5 migration.md: decisions named by content' 'missing'; fi
+# bug caught: SKILL.md carries detail that is not about the picks (vague numbers line, agent-override note)
+if ! grep -qE 'No numbers written to files|cannot be overridden by name' "$CPS" 2>/dev/null; then pass 'v13t5 SKILL.md: no off-topic lines'; else fail 'v13t5 SKILL.md: no off-topic lines' 'found'; fi
+# bug caught: memory entry marked "already in" for text that only a future step will write (finding 1)
+if grep -qF 'exists in the repo now' "$CPM" 2>/dev/null; then pass 'v13t5 migration: already in = exists in the repo now'; else fail 'v13t5 migration: already in = exists in the repo now' 'missing'; fi
+# bug caught: a talk-stage rule moves to a path rule that loads too late (finding 2)
+if grep -qF 'before any matching file is read' "$CPM" 2>/dev/null; then pass 'v13t5 migration: early rules stay in CLAUDE.md'; else fail 'v13t5 migration: early rules stay in CLAUDE.md' 'missing'; fi
+# bug caught: journal Rulings declared promoted without checking (finding 5)
+if grep -qF 'each Ruling' "$CPM" 2>/dev/null; then pass 'v13t5 migration: each Ruling checked'; else fail 'v13t5 migration: each Ruling checked' 'missing'; fi
+# bug caught: a real root STATUS.md is left behind or deleted instead of offered a move
+if grep -qF 'docs/STATUS.md' "$CPM" 2>/dev/null && grep -qiE 'lone root .?STATUS.md' "$CPM" 2>/dev/null; then pass 'v13t5 migration: lone root STATUS.md move offered'; else fail 'v13t5 migration: lone root STATUS.md move offered' 'missing'; fi
+# bug caught: shown tables keep internal layer names
+if ! grep -qE '\bL[0-3]\b' "$CPM" 2>/dev/null && [ -f "$CPM" ]; then pass 'v13t5 migration: no L0-L3 labels'; else fail 'v13t5 migration: no L0-L3 labels' 'found or missing'; fi
+# bug caught: routing to cleanup missing in dev-flow
+if grep -qF 'cleanup-project' "$DFS" 2>/dev/null; then pass 'v13t5 dev-flow routes to cleanup-project'; else fail 'v13t5 dev-flow routes to cleanup-project' 'missing'; fi
+# bug caught: bootstrap names cleanup-project without a link
+if grep -qF '../cleanup-project/SKILL.md' "$BPS"; then pass 'v13t5 bootstrap links cleanup-project'; else fail 'v13t5 bootstrap links cleanup-project' 'missing'; fi
+
+# ---- v1.3 Task 6: docs ----
+RMD="$ROOT/README.md"
+label_check 'v13t6 README: no internal labels' "$RMD"
+# bug caught: README never mentions the tidy skill, so nobody finds it
+if grep -qF 'cleanup-project' "$RMD" 2>/dev/null; then pass 'v13t6 README names cleanup-project'; else fail 'v13t6 README names cleanup-project' 'missing'; fi
+# bug caught: README keeps the v1.2 claim that bootstrap migrates an existing project
+if ! grep -qF 'migrates an existing one' "$RMD" 2>/dev/null && grep -qF '## Quick start and cleanup' "$RMD" 2>/dev/null; then pass 'v13t6 README: quick start vs cleanup split'; else fail 'v13t6 README: quick start vs cleanup split' 'old wording or section missing'; fi
+# bug caught: README documents the old `./.env` pattern, so the any-depth rule is unknown
+if grep -qF 'Read(//**/.env)' "$RMD" 2>/dev/null && ! grep -qF 'Read(./.env)' "$RMD" 2>/dev/null; then pass 'v13t6 README: //**/.env form, no ./.env'; else fail 'v13t6 README: //**/.env form, no ./.env' 'missing or old form present'; fi
+# bug caught: the reader assumes .envrc / prod.env are covered
+if grep -qF '`.envrc`' "$RMD" 2>/dev/null && grep -qF 'not covered' "$RMD" 2>/dev/null; then pass 'v13t6 README: .envrc not covered'; else fail 'v13t6 README: .envrc not covered' 'missing'; fi
+# bug caught: .env.example blocked without the reader knowing why
+if grep -qF '`.env.example` is denied too' "$RMD" 2>/dev/null; then pass 'v13t6 README: .env.example denied too'; else fail 'v13t6 README: .env.example denied too' 'missing'; fi
+# bug caught: the Read deny is sold as a boundary (cat/head/sed are blocked, grep -r and scripts are not)
+if grep -qF '`grep -r`' "$RMD" 2>/dev/null && grep -qF 'guard rails, not a boundary' "$RMD" 2>/dev/null; then pass 'v13t6 README: Read deny is a guard rail'; else fail 'v13t6 README: Read deny is a guard rail' 'missing'; fi
+# bug caught: README keeps the layer names instead of plain words
+if grep -qiF 'loaded every session' "$RMD" 2>/dev/null && grep -qF 'when you open matching files' "$RMD" 2>/dev/null && grep -qF 'read on demand' "$RMD" 2>/dev/null; then pass 'v13t6 README: context loading in plain words'; else fail 'v13t6 README: context loading in plain words' 'missing'; fi
+# bug caught: README quotes the removed v1.2 setup warning
+if ! grep -qF 'commit/push/deploy prompts are not configured' "$RMD" 2>/dev/null && grep -qF 'not set up here' "$RMD" 2>/dev/null; then pass 'v13t6 README: new setup line'; else fail 'v13t6 README: new setup line' 'old line or new line missing'; fi
+# bug caught: gates named by the old names
+if grep -qF 'complexity check' "$RMD" 2>/dev/null && grep -qF 'mutation testing' "$RMD" 2>/dev/null; then pass 'v13t6 README: quality gates by new names'; else fail 'v13t6 README: quality gates by new names' 'missing'; fi
+# bug caught: version not bumped (installs keep the cached 0.2.0)
+if [ "$(jq -r '.version // empty' "$PJ" 2>/dev/null)" = 0.3.0 ]; then pass 'v13t6 plugin.json version 0.3.0'; else fail 'v13t6 plugin.json version 0.3.0' 'wrong'; fi
+# bug caught: plugin description still says bootstrap migrates
+if ! jq -r '.description' "$PJ" 2>/dev/null | grep -qi 'migrat'; then pass 'v13t6 plugin.json description: no migrate'; else fail 'v13t6 plugin.json description: no migrate' 'found'; fi
+# bug caught: decisions.md lacks the v1.3 section or leaves v1-R30 unmarked as superseded
+DEC="$ROOT/docs/decisions.md"
+if grep -qF '## v1.3 (spec decisions and Rulings)' "$DEC" 2>/dev/null && grep -F 'v1-R30' "$DEC" | grep -qF 'superseded by v1.3-R2'; then pass 'v13t6 decisions: v1.3 section, R30 superseded'; else fail 'v13t6 decisions: v1.3 section, R30 superseded' 'missing'; fi
+n=$(grep -cE '^- 2026-12-07 .*plan-v1\.3\)$' "$DEC" 2>/dev/null)
+if [ "${n:-0}" -ge 6 ]; then pass 'v13t6 decisions: six v1.3 entries'; else fail 'v13t6 decisions: six v1.3 entries' "got ${n:-0}"; fi
+
+# ---- v1.3 final review fixes ----
+# bug caught: internal words ("contract", "layer") the id regex misses leak into text the person reads
+word_check() {
+  if [ -f "$2" ]; then wh=$(perl -ne 'while (/(\bcontract\b|\blayers?\b)/gi) { print "$1 " }' "$2"); else wh=$(printf '%s\n' "$2" | perl -ne 'while (/(\bcontract\b|\blayers?\b)/gi) { print "$1 " }'); fi
+  if [ -z "$wh" ]; then pass "$1"; else fail "$1" "internal words found: $wh"; fi
+}
+if [ -n "$(printf 'the dev-flow contract\n' | perl -ne 'print if /\bcontract\b/i')" ]; then pass 'vfr word_check helper matches contract'; else fail 'vfr word_check helper matches contract' 'no match'; fi
+for f in "$ROOT"/skills/bootstrap-project/templates/*; do
+  [ -f "$f" ] && word_check "vfr no internal words in template $(basename "$f")" "$f"
+done
+for f in $(find "$ROOT/skills" -name '*.md' | sort); do
+  sb=$(say_blocks "$f")
+  [ -n "$sb" ] && word_check "vfr no internal words in say blocks of ${f#$ROOT/}" "$sb"
+done
+word_check 'vfr README: no internal words' "$ROOT/README.md"
+# bug caught: bootstrap Close asks "Commit?" without the full report
+if grep -qF '"Commit?" per [report.md](../dev-flow/report.md)' "$BPS"; then pass 'vfr bootstrap close: Commit? per report.md'; else fail 'vfr bootstrap close: Commit? per report.md' 'missing'; fi
+# bug caught: docs still say bootstrap does what moved to cleanup
+if ! grep -qF 'bootstrap finds a finished journal' "$ROOT/skills/dev-flow/plan-close.md" && ! grep -qF 'Bootstrap inventory' "$ROOT/skills/dev-flow/memory.md"; then pass 'vfr cleanup owns journal/memory inventory'; else fail 'vfr cleanup owns journal/memory inventory' 'bootstrap wording left'; fi
+# bug caught: root STATUS.md with real content next to docs/STATUS.md gets "delete?" and old content is lost
+if grep -qF 'Root `STATUS.md` with its own content next to `docs/STATUS.md`: merge what is still true into `docs/STATUS.md`' "$ROOT/skills/cleanup-project/migration.md"; then pass 'vfr cleanup: root STATUS with content is merged, not deleted'; else fail 'vfr cleanup: root STATUS with content is merged, not deleted' 'missing'; fi
+# bug caught: README overstates the live check (tail/sed were not run live)
+if grep -qF 'cat` and `head` checked live' "$ROOT/README.md"; then pass 'vfr README: live check scope exact'; else fail 'vfr README: live check scope exact' 'missing'; fi
 
 rm -rf "$ETMP"
 

@@ -16,9 +16,11 @@ Process layer on top of superpowers. The SessionStart contract holds the gates; 
 | About to say "done" | `superpowers:verification-before-completion` |
 | Writing or changing tests | the project test skill, else `dev-flow:testing` |
 | Plan finished | [plan-close.md](plan-close.md) |
+| Tidy the project, «уборка» | [cleanup-project](../cleanup-project/SKILL.md) |
 | Memory question, "remember this" | [memory.md](memory.md) |
 | Reviewer or plan-audit brief | [review.md](review.md) |
 | "Commit?" | [report.md](report.md) |
+| Any message to the person | [talk.md](talk.md) |
 | Branch finished | ask the person; never pick a finishing option yourself |
 
 ## Gates (pointers; the contract has the rest)

@@ -25,8 +25,8 @@ Thin smoke: 3-5 critical user flows (login, the main create-and-see flow, paymen
 
 ## Quality gates
 
-Chosen at bootstrap or analysis, recorded next to the model.
+Chosen at bootstrap or analysis, recorded next to the model: complexity check, coverage and duplication check, mutation testing.
 
-- **L1 - always in CI, blocking.** Function complexity (ESLint `complexity` or equivalent), limit ~10-15. Existing project: ratchet baseline (record current violations, forbid new ones, shrink over time) instead of a big-bang fix.
-- **L2 - report only.** Coverage and duplication (jscpd) are run by implementer/reviewer as information. No percentage threshold: chasing a number produces checkbox tests. The DRY rule decides: one decision in one place; merge places that change for the same reason; similar code that changes for different reasons is not duplication; unsure -> rule of three.
-- **L3 - on demand.** Mutation testing (Stryker, incremental, changed files only) for risky/domain tasks at final review. A surviving mutant is fixed with a test or justified in writing (equivalent mutant). The manual "break the code" probe in SKILL.md comes first.
+- **Complexity check - always in CI, blocking.** Function complexity (ESLint `complexity` or equivalent), limit ~10-15. Existing project: ratchet baseline (record current violations, forbid new ones, shrink over time) instead of a big-bang fix.
+- **Coverage and duplication check - report only.** Coverage and duplication (jscpd) are run by implementer/reviewer as information. No percentage threshold: chasing a number produces checkbox tests. The DRY rule decides: one decision in one place; merge places that change for the same reason; similar code that changes for different reasons is not duplication; unsure -> rule of three.
+- **Mutation testing - on demand.** Run mutation testing with Stryker (incremental, changed files only) for risky/domain tasks at final review. A surviving mutant is fixed with a test or justified in writing (equivalent mutant). The manual "break the code" probe in SKILL.md comes first.

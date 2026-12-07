@@ -1,7 +1,7 @@
 # <project> - instructions for Claude
 
 Uses the `dev-flow` plugin (process: `dev-flow` skill; tests: `testing` skill).
-Models per role: `.claude/dev-flow.json`; everything else in the dev-flow contract is the floor.
+Models per role: `.claude/dev-flow.json`; the plugin's other rules are the minimum: this file may add rules, never remove them.
 
 ## Product
 
@@ -32,5 +32,5 @@ Models per role: `.claude/dev-flow.json`; everything else in the dev-flow contra
 - Levels and naming: <unit `*.test.ts`; integration `*.int.test.ts`; ...>
 - e2e smoke: <yes: flows | no | later>
 - Commands: <test, integration test>
-- Quality gates: L1 <complexity limit; baseline file or none> / L2 <coverage, jscpd report> / L3 <mutation: on or off>
+- Quality gates: complexity check <limit; baseline file or none> / coverage and duplication check <report or off> / mutation testing <on or off>
 - Project test skill: <none | path>

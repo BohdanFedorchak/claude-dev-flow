@@ -15,6 +15,8 @@ TESTED_SP='7.0.2'
 # the dir itself outside git); CLAUDE_PROJECT_DIR only when the input has no cwd.
 # The input is read only with jq present; without jq it stays unread. A terminal
 # on stdin (manual run) is never read, so the script does not wait (R35).
+# Plugin root = this script's own ../, resolved before any `cd` (a relative $0 breaks after it).
+pr=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." 2>/dev/null && pwd)
 dir=""
 if [ ! -t 0 ] && command -v jq >/dev/null 2>&1; then
   dir=$(jq -r '.cwd // empty' 2>/dev/null)
@@ -78,16 +80,35 @@ clip_lines() {
   cut -c1-"$1"
 }
 
-# Setup hints (kept before the variable-size parts so truncation never drops them).
-# Testing section = a ##..###### heading whose text is exactly "Testing".
-warns=""
+# Output lines before the STATUS excerpt, in this order (kept before the variable-size
+# parts so truncation never drops them): setup, tidy, template copies, other warnings.
+# Setup: Testing section = a ##..###### heading whose text is exactly "Testing".
+miss=""
 if [ -f CLAUDE.md ] && grep -Eq '^#{2,6}[[:space:]]+Testing[[:space:]]*$' CLAUDE.md 2>/dev/null; then
   :
 else
-  warns="$warns$NL""dev-flow: CLAUDE.md has no Testing section - run /dev-flow:bootstrap-project"
+  miss="Testing section in CLAUDE.md"
 fi
 if ! jq -e '[(.permissions.ask // [])[], (.permissions.deny // [])[]] | any(type == "string" and startswith("Bash(git push"))' .claude/settings.json >/dev/null 2>&1; then
-  warns="$warns$NL""dev-flow: commit/push/deploy prompts are not configured in .claude/settings.json - run /dev-flow:bootstrap-project"
+  miss="${miss:+$miss, }ask before commit/push"
+fi
+if ! jq -e '(.permissions.deny // []) | any(type == "string" and startswith("Read(//**/.env"))' .claude/settings.json >/dev/null 2>&1; then
+  miss="${miss:+$miss, }.env read protection"
+fi
+setup=""
+[ -n "$miss" ] && setup="dev-flow: not set up here (missing: $miss) — offer the person the quick setup (/dev-flow:bootstrap-project) in plain words"
+
+# Tidy items (merged into one line below), in order: CLAUDE.md size, STATUS lines, MEMORY, journals.
+tidy=""
+add_tidy() { tidy="${tidy:+$tidy, }$1"; }
+warns=""
+
+# CLAUDE.md size in bytes (not chars)
+if [ -f CLAUDE.md ] && has wc; then
+  cb=$(wc -c < CLAUDE.md 2>/dev/null | tr -d ' ')
+  if [ -n "$cb" ] && [ "$cb" -gt 4096 ] 2>/dev/null; then
+    add_tidy "CLAUDE.md $(( (cb + 1023) / 1024 )) KB > 4 KB"
+  fi
 fi
 
 in_git=0
@@ -97,7 +118,7 @@ if has git && git rev-parse --is-inside-work-tree >/dev/null 2>&1; then in_git=1
 if [ -f docs/STATUS.md ] && has awk; then
   n=$(awk 'END{print NR}' docs/STATUS.md 2>/dev/null)
   if [ -n "$n" ] && [ "$n" -gt 40 ] 2>/dev/null; then
-    warns="$warns$NL""dev-flow: docs/STATUS.md has $n lines (target ≤ 40)"
+    add_tidy "docs/STATUS.md $n lines > 40"
   fi
   # Updated value: first date on an `Updated:` / `**Updated:**` line, or on the
   # first non-empty line under an `Updated` heading
@@ -135,7 +156,7 @@ if [ -n "$root" ] && [ -n "${HOME:-}" ]; then
     ml=$(awk 'END{print NR}' "$mem" 2>/dev/null)
     mb=$(wc -c < "$mem" 2>/dev/null | tr -d ' ')
     if [ -n "$ml" ] && [ -n "$mb" ] && { [ "$ml" -gt 20 ] || [ "$mb" -gt 2048 ]; } 2>/dev/null; then
-      warns="$warns$NL""dev-flow: MEMORY.md has $ml lines / $(( (mb + 1023) / 1024 )) KB (target ≤ 20 lines, 2 KB)"
+      add_tidy "MEMORY.md $ml lines / $(( (mb + 1023) / 1024 )) KB"
     fi
   fi
 fi
@@ -143,6 +164,7 @@ fi
 # Journals: a progress.md whose last non-empty line says the plan is closed/complete.
 # Narrow on purpose: mid-plan lines like "Task 3: checkpoint ... COMPLETE" must not match.
 # .superpowers/archive/ is never scanned.
+jn=0
 if has awk; then
   for pf in .superpowers/sdd/*/progress.md; do
     [ -f "$pf" ] || continue
@@ -152,10 +174,23 @@ if has awk; then
       END { l = tolower(l); if (l ~ /^(#+ *)?plan([^a-z0-9_].*)?[^a-z0-9_](closed|complete)/) print "y" }
     ' "$pf" 2>/dev/null)
     if [ "$fin" = y ]; then
-      jd=${pf%/progress.md}
-      warns="$warns$NL""dev-flow: finished journal not archived: $jd (see dev-flow plan-close.md)"
+      jn=$((jn + 1))
     fi
   done
+fi
+if [ "$jn" -eq 1 ]; then add_tidy "1 finished plan journal in .superpowers/sdd"
+elif [ "$jn" -gt 1 ]; then add_tidy "$jn finished plan journals in .superpowers/sdd"; fi
+
+# Template copies left in the project root. A lone root STATUS.md may be a real older
+# layout (cleanup offers to move it), so it counts only next to docs/STATUS.md or when
+# it equals the plugin template. Plugin root = this script's own ../ (not CLAUDE_PLUGIN_ROOT).
+tcl=""
+tpl_note() { tcl="$tcl$NL""dev-flow: $1 in the project root looks like a leftover template copy — ask the person before deleting"; }
+[ -f CLAUDE.project.md ] && tpl_note CLAUDE.project.md
+if [ -f STATUS.md ]; then
+  if [ -f docs/STATUS.md ] || { [ -n "$pr" ] && cmp -s STATUS.md "$pr/skills/bootstrap-project/templates/STATUS.md" 2>/dev/null; }; then
+    tpl_note STATUS.md
+  fi
 fi
 
 # superpowers drift: installed version vs the one dev-flow was tested with
@@ -167,6 +202,10 @@ if [ -f "$ip" ]; then
   fi
 fi
 
+[ -n "$tidy" ] && tidy="dev-flow: project can be tidied ($tidy) — offer /dev-flow:cleanup-project when the person has time; never start it unasked"
+[ -n "$setup" ] && ctx="$ctx$NL$setup"
+[ -n "$tidy" ] && ctx="$ctx$NL$tidy"
+[ -n "$tcl" ] && ctx="$ctx$tcl"
 [ -n "$warns" ] && ctx="$ctx$NL$warns"
 
 # STATUS sections by heading, fixed order, each capped by characters.
