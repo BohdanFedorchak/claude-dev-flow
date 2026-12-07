@@ -824,6 +824,25 @@ ss_has 'ss STATUS 40 lines: no warning' no 'lines > 40'
 i=0; while [ $i -lt 40 ]; do printf 'l%d\n' "$i"; i=$((i+1)); done | tr '\n' ' ' > "$SSTMP/sec/docs/STATUS.md"; printf 'last-without-newline\n' >> "$SSTMP/sec/docs/STATUS.md"
 ss_ctx "$SSTMP/sec"
 ss_has 'ss STATUS 1 line: no warning' no 'lines > 40'
+# v1.3.1: STATUS with headings, none of them Now / Next step / Blockers (pilot: Russian headings) -> invisible at start
+ss_status "$SSTMP/sec" '# Состояние\n\n## Сейчас\nработа\n\n## Следующий шаг\nдальше\n'
+ss_ctx "$SSTMP/sec"
+ss_has 'v131 STATUS non-English headings: tidy item' has 'project can be tidied (docs/STATUS.md headings are not Now / Next step / Blockers)'
+ss_status "$SSTMP/sec" '# Status\n\n## Now\nwork\n'
+ss_ctx "$SSTMP/sec"
+ss_has 'v131 STATUS with Now: no headings item' no 'headings are not'
+ss_status "$SSTMP/sec" '# Status\n\n### next step\nwork\n'
+ss_ctx "$SSTMP/sec"
+ss_has 'v131 STATUS lowercase h3 next step: no headings item' no 'headings are not'
+ss_status "$SSTMP/sec" '# Status\nplain text, no sections\n'
+ss_ctx "$SSTMP/sec"
+ss_has 'v131 STATUS without section headings: no headings item' no 'headings are not'
+ss_status "$SSTMP/sec" '## Сейчас\nx\n## Now\ny\n'
+ss_ctx "$SSTMP/sec"
+ss_has 'v131 STATUS Russian + real Now: no headings item' no 'headings are not'
+ss_status "$SSTMP/sec" '## Сейчас\r\nx\r\n'
+ss_ctx "$SSTMP/sec"
+ss_has 'v131 STATUS CRLF Russian headings: tidy item' has 'docs/STATUS.md headings are not Now'
 # STATUS date older than its last commit
 ss_status "$SSTMP/sec" '# Status\nUpdated: 2020-01-01\n## Now\nx\n'
 (cd "$SSTMP/sec" && git add docs/STATUS.md && git commit -q -m st) >/dev/null 2>&1
@@ -1304,7 +1323,7 @@ CPD="$ROOT/skills/cleanup-project"
 if [ -f "$CPD/migration.md" ] && [ ! -e "$BP/migration.md" ]; then pass 'b8 migration.md exists in cleanup-project, gone from bootstrap'; else fail 'b8 migration.md exists in cleanup-project, gone from bootstrap' 'wrong place'; fi
 if ! grep -qiE 'Active work|Pending decisions|append only|Docs to read at session start|overrides by name|overridable by name' "$BP/SKILL.md" "$CPD/migration.md" 2>/dev/null; then pass 'b8 skill: removed v1 concepts gone'; else fail 'b8 skill: removed v1 concepts gone' 'found'; fi
 # v1.3 Task 4: the migration steps move to cleanup-project; bootstrap no longer links migration.md
-if ! grep -q 'migration.md' "$BP/SKILL.md" && grep -q 'dev-flow.json' "$BP/SKILL.md"; then pass 'b8 SKILL.md has no migration.md link and still mentions dev-flow.json'; else fail 'b8 SKILL.md has no migration.md link and still mentions dev-flow.json' 'migration.md linked or dev-flow.json missing'; fi
+if ! grep -qF '](migration.md)' "$BP/SKILL.md" && grep -q 'dev-flow.json' "$BP/SKILL.md"; then pass 'b8 SKILL.md has no same-directory migration.md link and still mentions dev-flow.json'; else fail 'b8 SKILL.md has no same-directory migration.md link and still mentions dev-flow.json' 'migration.md linked or dev-flow.json missing'; fi
 # bug caught: dead relative links
 for f in "$BP/SKILL.md" "$CPD/migration.md" "$CPD/SKILL.md"; do
   bad=""
@@ -1339,7 +1358,7 @@ if jq -e '[.permissions.deny[] | select(contains(".dev.vars"))] | length == 0' "
 PJ="$ROOT/.claude-plugin/plugin.json"
 if jq -e . "$PJ" >/dev/null 2>&1; then pass 't9 plugin.json parses'; else fail 't9 plugin.json parses' 'invalid JSON'; fi
 v=$(jq -r '.version // empty' "$PJ" 2>/dev/null)
-if [ "$v" = 0.3.0 ]; then pass 't9 plugin.json version 0.3.0'; else fail 't9 plugin.json version 0.3.0' "got '$v'"; fi
+if [ "$v" = 0.3.1 ]; then pass 't9 plugin.json version 0.3.1'; else fail 't9 plugin.json version 0.3.1' "got '$v'"; fi
 # bug caught: docs still describe the removed `Risk:` brief label
 for f in "$PJ" "$ROOT/README.md"; do
   if ! grep -qiE 'Risk:|risk-label' "$f" 2>/dev/null && [ -f "$f" ]; then pass "t9 no Risk: / risk-label: $(basename "$f")"; else fail "t9 no Risk: / risk-label: $(basename "$f")" 'found or missing'; fi
@@ -1531,7 +1550,7 @@ if grep -qF 'An existing CLAUDE.md is never rewritten from the template (only a 
 # bug caught (scenario A2): the literal ```say fence and marker get printed in the proposal
 if grep -qF 'The `say` blocks below are examples of the shape; the fence and the word `say` are never part of the message:' "$BPS"; then pass 'v13t4 SKILL.md: say fence never printed'; else fail 'v13t4 SKILL.md: say fence never printed' 'missing'; fi
 # bug caught: bootstrap still links the migration steps that moved to cleanup-project
-if ! grep -q 'migration.md' "$BPS"; then pass 'v13t4 SKILL.md: no migration.md link'; else fail 'v13t4 SKILL.md: no migration.md link' 'linked'; fi
+if ! grep -qF '](migration.md)' "$BPS"; then pass 'v13t4 SKILL.md: no same-directory migration.md link'; else fail 'v13t4 SKILL.md: no same-directory migration.md link' 'linked'; fi
 # bug caught: old gate/layer vocabulary leaks back into the description or body
 if ! grep -qE 'L1-L3|Rules \(L1\)|v1\.2 layers' "$BPS"; then pass 'v13t4 SKILL.md: old layer vocabulary gone'; else fail 'v13t4 SKILL.md: old layer vocabulary gone' 'found'; fi
 # bug caught: attribution written as empty strings by default
@@ -1584,7 +1603,7 @@ if grep -qF 'each Ruling' "$CPM" 2>/dev/null; then pass 'v13t5 migration: each R
 # bug caught: a real root STATUS.md is left behind or deleted instead of offered a move
 if grep -qF 'docs/STATUS.md' "$CPM" 2>/dev/null && grep -qiE 'lone root .?STATUS.md' "$CPM" 2>/dev/null; then pass 'v13t5 migration: lone root STATUS.md move offered'; else fail 'v13t5 migration: lone root STATUS.md move offered' 'missing'; fi
 # bug caught: shown tables keep internal layer names
-if ! grep -qE '\bL[0-3]\b' "$CPM" 2>/dev/null && [ -f "$CPM" ]; then pass 'v13t5 migration: no L0-L3 labels'; else fail 'v13t5 migration: no L0-L3 labels' 'found or missing'; fi
+if ! grep -E '^\|' "$CPM" 2>/dev/null | grep -qE '\bL[0-3]\b' && [ -f "$CPM" ]; then pass 'v13t5 migration: no L0-L3 labels in shown tables'; else fail 'v13t5 migration: no L0-L3 labels in shown tables' 'found or missing'; fi
 # bug caught: routing to cleanup missing in dev-flow
 if grep -qF 'cleanup-project' "$DFS" 2>/dev/null; then pass 'v13t5 dev-flow routes to cleanup-project'; else fail 'v13t5 dev-flow routes to cleanup-project' 'missing'; fi
 # bug caught: bootstrap names cleanup-project without a link
@@ -1612,7 +1631,6 @@ if ! grep -qF 'commit/push/deploy prompts are not configured' "$RMD" 2>/dev/null
 # bug caught: gates named by the old names
 if grep -qF 'complexity check' "$RMD" 2>/dev/null && grep -qF 'mutation testing' "$RMD" 2>/dev/null; then pass 'v13t6 README: quality gates by new names'; else fail 'v13t6 README: quality gates by new names' 'missing'; fi
 # bug caught: version not bumped (installs keep the cached 0.2.0)
-if [ "$(jq -r '.version // empty' "$PJ" 2>/dev/null)" = 0.3.0 ]; then pass 'v13t6 plugin.json version 0.3.0'; else fail 'v13t6 plugin.json version 0.3.0' 'wrong'; fi
 # bug caught: plugin description still says bootstrap migrates
 if ! jq -r '.description' "$PJ" 2>/dev/null | grep -qi 'migrat'; then pass 'v13t6 plugin.json description: no migrate'; else fail 'v13t6 plugin.json description: no migrate' 'found'; fi
 # bug caught: decisions.md lacks the v1.3 section or leaves v1-R30 unmarked as superseded
@@ -1644,6 +1662,25 @@ if ! grep -qF 'bootstrap finds a finished journal' "$ROOT/skills/dev-flow/plan-c
 if grep -qF 'Root `STATUS.md` with its own content next to `docs/STATUS.md`: merge what is still true into `docs/STATUS.md`' "$ROOT/skills/cleanup-project/migration.md"; then pass 'vfr cleanup: root STATUS with content is merged, not deleted'; else fail 'vfr cleanup: root STATUS with content is merged, not deleted' 'missing'; fi
 # bug caught: README overstates the live check (tail/sed were not run live)
 if grep -qF 'cat` and `head` checked live' "$ROOT/README.md"; then pass 'vfr README: live check scope exact'; else fail 'vfr README: live check scope exact' 'missing'; fi
+
+# ---- v1.3.1: pilot findings (job-radar-api) ----
+CPM="$ROOT/skills/cleanup-project/migration.md"
+# bug caught: trimmed STATUS keeps Russian headings, so session-start shows nothing from it
+if grep -qF 'even when the old file had headings in another language' "$CPM"; then pass 'v131 cleanup: STATUS headings renamed to English'; else fail 'v131 cleanup: STATUS headings renamed to English' 'missing'; fi
+# bug caught: removed STATUS items dumped into a copy of the old file in the repo
+if grep -qF 'Never copy the old file into the repo' "$CPM"; then pass 'v131 cleanup: no STATUS archive copy'; else fail 'v131 cleanup: no STATUS archive copy' 'missing'; fi
+# bug caught: CLAUDE.md keeps pointing to the superpowers plan runner the gate denies
+if grep -qF 'a pointer to `superpowers:subagent-driven-development` or `superpowers:executing-plans`' "$CPM"; then pass 'v131 cleanup: replaced plan runner is differs'; else fail 'v131 cleanup: replaced plan runner is differs' 'missing'; fi
+# bug caught: old gate names stay in project text and leak to the person
+if grep -qF 'old quality-gate names in project text (`L` plus a digit 1-3)' "$CPM"; then pass 'v131 cleanup: old gate names renamed'; else fail 'v131 cleanup: old gate names renamed' 'missing'; fi
+# bug caught: cleanup pick list misses the replaced plan runner / old gate names in CLAUDE.md (the rule sat only in migration.md)
+if grep -qF 'project skills and CLAUDE.md text that duplicates or contradicts the plugin (always: the superpowers plan runners, old gate names; see Classify in [migration.md](migration.md));' "$ROOT/skills/cleanup-project/SKILL.md"; then pass 'v131 cleanup step 1: contradictions listed'; else fail 'v131 cleanup step 1: contradictions listed' 'missing'; fi
+# bug caught: "fix the headings" on a short STATUS rewrites and trims the whole file
+if grep -qF '40 lines or fewer and only the headings are wrong: rename the headings in the diff and change nothing else' "$CPM"; then pass 'v131 cleanup: headings-only fix stays narrow'; else fail 'v131 cleanup: headings-only fix stays narrow' 'missing'; fi
+# bug caught: a context-layer L1 renamed to "complexity check"
+if grep -qF 'L1 = complexity check, L2 = coverage and duplication check, L3 = mutation testing' "$CPM" && grep -qF 'context layers (L0' "$CPM"; then pass 'v131 cleanup: gate-name mapping explicit, layers separate'; else fail 'v131 cleanup: gate-name mapping explicit, layers separate' 'missing'; fi
+# bug caught: quick start trims STATUS inline without reading the cleanup steps
+if grep -qF 'runs the matching section of [migration.md](../cleanup-project/migration.md) inline (read it first); STATUS and journals are not listed here' "$ROOT/skills/bootstrap-project/SKILL.md"; then pass 'v131 bootstrap: inline cleanup reads migration.md'; else fail 'v131 bootstrap: inline cleanup reads migration.md' 'missing'; fi
 
 rm -rf "$ETMP"
 
