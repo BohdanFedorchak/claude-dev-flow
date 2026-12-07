@@ -1,5 +1,7 @@
 # Status
 
+<!-- Headings are fixed English text read by session-start; content can be any language. Session-start shows at most 400 characters per section. -->
+
 Updated: YYYY-MM-DD
 
 ## Now

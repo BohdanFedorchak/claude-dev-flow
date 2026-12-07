@@ -48,3 +48,5 @@ Main session = controller. It dispatches agents, checks, decides. Subagents writ
 
 One task per session. After a checkpoint append a block to the ledger:
 `HANDOFF: state — <what is done, what is in the index>; next — Task N`.
+
+Status updates and questions to the person follow [talk.md](../dev-flow/talk.md); journal ids stay in the journal.

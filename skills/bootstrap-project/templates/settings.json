@@ -57,15 +57,11 @@
       "Bash(git -C * add -u)",
       "Bash(git -C * add --update *)",
       "Bash(git -C * add --update)",
-      "Read(./.env)",
-      "Read(./.env.*)",
+      "Read(//**/.env)",
+      "Read(//**/.env.*)",
       "Bash(cat .env*)",
       "Bash(printenv*)",
       "Bash(env)"
     ]
-  },
-  "attribution": {
-    "commit": "",
-    "pr": ""
   }
 }

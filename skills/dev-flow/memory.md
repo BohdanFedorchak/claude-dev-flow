@@ -3,7 +3,7 @@
 ## Rules
 
 - **D1.** Auto-memory holds the person only: role, preferences, feedback, external references. Never project state.
-- **D2.** Enforced by the SessionStart contract, this file and the gate hook. The hook denies a memory Write/Edit that has a `type: project` line, including a body line that is only `type: project` (an indented YAML example: rephrase it). Bootstrap inventory is the safety net.
+- **D2.** Enforced by the SessionStart contract, this file and the gate hook. The hook denies a memory Write/Edit that has a `type: project` line, including a body line that is only `type: project` (an indented YAML example: rephrase it). The cleanup inventory is the safety net.
 - **D3.** Boundary test: "would a second developer need it?" Yes = it goes in the repo, not memory.
 - **D4.** Project facts already in memory: transfer them first, then archive the file next to `memory/` as `memory-archive-YYYY-MM-DD/`. Never delete.
 

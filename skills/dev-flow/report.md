@@ -1,5 +1,7 @@
 # Reports
 
+Wording follows [talk.md](talk.md) (plain names, no internal labels); the parts below stay as they are.
+
 ## "Commit?" report (always before asking to commit)
 
 Short and plain. Parts, in order:

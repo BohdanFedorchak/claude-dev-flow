@@ -15,7 +15,7 @@ Generic testing rules for any project. For the red-green-refactor loop itself us
 4. Almost no tests: treat it like a new project (next line).
 5. New project: choose a preset at bootstrap (`bootstrap-project`).
 
-Presets (pyramid / trophy), the e2e choice and quality gates L1-L3: see [models.md](models.md). They are recorded in CLAUDE.md «Testing» as: model, levels, e2e yes/no/later, gates, commands (never counts).
+Presets (pyramid / trophy), the e2e choice and quality gates (complexity check, coverage and duplication check, mutation testing): see [models.md](models.md). They are recorded in CLAUDE.md «Testing» as: model, levels, e2e yes/no/later, gates, commands (never counts).
 
 ## Rules (reviewer checklist mirrors 1-10)
 
@@ -34,12 +34,12 @@ Presets (pyramid / trophy), the e2e choice and quality gates L1-L3: see [models.
 
 - For every new or changed test, name the bug it would catch. Cannot name one: finding.
 - Red flags: an expected value computed by the code under test; status-only assertion with no body or side-effect check; snapshot-only test; mock of the thing being tested; test that passes on an empty implementation; `skip`/`only`/`todo` left in; assertion inside a `catch` that never runs when nothing throws.
-- Risky tasks (the plan's risk tier says risky): break the code by hand. Flip a condition, drop a side effect (the event insert), introduce an off-by-one, run the test, then restore the code exactly; `git diff` must show no change afterwards. Test still passes: Critical. This is the cheap step before mutation testing (L3). A read-only reviewer does not run the probe; it asks the main session or implementer to run it.
+- Risky tasks (the plan's risk tier says risky): break the code by hand. Flip a condition, drop a side effect (the event insert), introduce an off-by-one, run the test, then restore the code exactly; `git diff` must show no change afterwards. Test still passes: Critical. This is the cheap step before mutation testing. A read-only reviewer does not run the probe; it asks the main session or implementer to run it.
 - Severity: Critical = rule 3 broken (state changed after an error) or a test survives the probe. Important = rules 1, 2, 4, 5, 6, 7, 9 broken. Minor = rules 8 and 10 (naming, helper copies, docs source).
 
 ## Quality gates
 
-L1 (complexity, blocking), L2 (coverage and duplication, report only) and L3 (mutation testing on demand, risky tasks) are defined only in [models.md](models.md): what each gate is, how to read it and what to record.
+The complexity check (blocking), the coverage and duplication check (report only) and mutation testing (on demand, risky tasks) are defined only in [models.md](models.md): what each gate is, how to read it and what to record.
 
 ## Common mistakes
 
