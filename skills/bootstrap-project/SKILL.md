@@ -55,7 +55,7 @@ Read the project, send ONE proposal, the person picks numbers, you apply. Everyt
 - **`docs/STATUS.md`** from [templates/STATUS.md](templates/STATUS.md); bump `Updated:` only when creating it.
 - **`.gitignore`**: one entry `.superpowers/` (journals stay local).
 - **`.claude/dev-flow.json`** ([template](templates/dev-flow.json)): only when asked for other models.
-- **Cleanup items that cost every session** (CLAUDE.md > 4 KB, MEMORY.md over target) may be listed; picking one runs the matching section of the [`cleanup-project`](../cleanup-project/SKILL.md) skill inline.
+- **Cleanup items that cost every session** (CLAUDE.md > 4 KB, MEMORY.md over target) may be listed; picking one runs the matching section of [migration.md](../cleanup-project/migration.md) inline (read it first); STATUS and journals are not listed here: name [`cleanup-project`](../cleanup-project/SKILL.md) for them.
 
 ## Defaults (shown inside the items, changeable; ask only if the project gives no answer and the default could be wrong)
 | What | Default |

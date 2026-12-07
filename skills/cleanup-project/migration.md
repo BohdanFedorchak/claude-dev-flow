@@ -18,6 +18,8 @@ Compare CLAUDE.md and `.claude/skills/*` with the plugin (its start-of-session r
 
 Projects cannot override plugin agents by name; a `.claude/agents/implementer.md` is a separate agent. Customise through `dev-flow.json` (models) and CLAUDE.md / rules.
 
+Always **differs**, whatever the wording: a pointer to `superpowers:subagent-driven-development` or `superpowers:executing-plans` (plans run through `dev-flow:execute-plan`; the gate denies those two), and old quality-gate names in project text (`L` plus a digit 1-3): propose the current names, L1 = complexity check, L2 = coverage and duplication check, L3 = mutation testing. The same letters as context layers (L0-L3: loaded every session, by path, by task, on demand) are not gates: rewrite them in those plain words.
+
 ## Memory inventory
 
 Apply [memory.md](../dev-flow/memory.md). One row per entry.
@@ -35,7 +37,10 @@ Propose the trimmed file from [templates/STATUS.md](../bootstrap-project/templat
 
 - Every removed item names where it lives: commit, PR, doc or journal. Found nowhere: it stays, or goes to the backlog / roadmap doc.
 - "Open questions" are questions needing an answer, never tasks or a backlog.
-- Headings are fixed English text that session-start reads by exact match; the content under them may be in any language. Session-start shows at most 400 characters per section: keep the first lines of each section the important ones.
+- The trimmed file uses the template's English headings (`Updated:`, `## Now`, `## Next step`, `## Blockers`, `## Open questions`), even when the old file had headings in another language: rename them in the diff; the content keeps its language.
+- Never copy the old file into the repo (no archive or history copy): its git history keeps it.
+- A file of 40 lines or fewer and only the headings are wrong: rename the headings in the diff and change nothing else.
+- Session-start reads the headings by exact match and shows at most 400 characters per section: keep the first lines of each section the important ones.
 - Set `Updated:` to today's date (session-start warns when it is older than the file's last commit).
 - A lone root `STATUS.md` (no `docs/STATUS.md`) that is not the template: offer to move it to `docs/STATUS.md` (own diff, own "yes"); fix links to it. Identical to the template: ask before deleting. Root `STATUS.md` with its own content next to `docs/STATUS.md`: merge what is still true into `docs/STATUS.md` (own diff, own "yes"), then ask before deleting the root file.
 

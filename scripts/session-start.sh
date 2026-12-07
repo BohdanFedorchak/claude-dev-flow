@@ -120,6 +120,14 @@ if [ -f docs/STATUS.md ] && has awk; then
   if [ -n "$n" ] && [ "$n" -gt 40 ] 2>/dev/null; then
     add_tidy "docs/STATUS.md $n lines > 40"
   fi
+  # Section headings (## and deeper) exist, but none is one the excerpt below reads
+  hk=$(awk '
+    { sub(/\r$/, "") }
+    /^##+[ \t]/ { h++; t = $0; sub(/^#+[ \t]+/, "", t); gsub(/[ \t]+$/, "", t); t = tolower(t)
+      if (t == "now" || t == "next step" || t == "blockers") k++ }
+    END { print (h > 0 && k == 0) ? 1 : 0 }
+  ' docs/STATUS.md 2>/dev/null)
+  [ "$hk" = 1 ] && add_tidy "docs/STATUS.md headings are not Now / Next step / Blockers"
   # Updated value: first date on an `Updated:` / `**Updated:**` line, or on the
   # first non-empty line under an `Updated` heading
   upd=$(awk '

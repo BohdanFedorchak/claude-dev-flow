@@ -19,8 +19,9 @@ Read the project, send ONE pick list, the person picks numbers, you apply. Every
    - `docs/STATUS.md` length (over 40 lines), a lone root `STATUS.md` (offer to move it to `docs/STATUS.md`);
    - memory: `MEMORY.md` size, entries by type;
    - finished plan journals in `.superpowers/sdd`;
-   - project skills and CLAUDE.md text that duplicates the plugin.
-   - stray template copies in the root (`CLAUDE.project.md`, a second `STATUS.md`).
+   - project skills and CLAUDE.md text that duplicates or contradicts the plugin (always: the superpowers plan runners, old gate names; see Classify in [migration.md](migration.md));
+   - stray template copies in the root (`CLAUDE.project.md`, a second `STATUS.md`);
+   - `docs/STATUS.md` headings other than the template's English ones (session-start then shows nothing from it).
 2. **One pick list**: each item has a one-line why and the size of the win; `[details]` / «детали» opens the diff or the table. Nothing to tidy: say so in one line.
 
 ```say
